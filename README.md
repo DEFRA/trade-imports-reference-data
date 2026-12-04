@@ -2,7 +2,7 @@
 
 Spring Boot service that serves countries, ports of entry and commodity
 reference data from MDM: `GET /countries`, `GET /ports-of-entry`,
-`GET /commodities` and `POST /commodities/species-check`. It listens on port
+`GET /commodities`, `GET /commodities/germinal` and `POST /commodities/species-check`. It listens on port
 8086.
 
 * [Local stack](#local-stack)
@@ -97,7 +97,7 @@ Port lists are grouped in `PortType` declaration order: airports, then seaports,
 
 ### Commodity search
 
-MDM `/search` returns two `resultType`s on one page. A species row is one species under one code. A commodity row is one code with nested `scientificNames`, and counts as one result however many names it holds. Common-name and Latin-name searches come back as species rows (one per code that lists that species). An exact code comes back as one commodity row. A description can mix both, so the nested species of that commodity come back too. `CommoditySearchService` flattens both into groups of Latin names. The nested list on a commodity search row is not the species catalogue: `01061900` nested 100 names on search when `GET /mdm/trade/product/commodities/{code}/species` holds 1,234. Captures that show each shape are the keys `cattle`, `Bos taurus`, `0102`, `01061900`, `010` and `ostrich` in `trade-imports-stub`'s `mdmProductSearchResponses.json`.
+MDM `/search` returns two `resultType`s on one page. A species row is one species under one code. A commodity row is one code with nested `scientificNames`, and counts as one result however many names it holds. Common-name and Latin-name searches come back as species rows (one per code that lists that species). An exact code comes back as one commodity row. A description can mix both, so the nested species of that commodity come back too. `CommoditySearchService` flattens both into groups of Latin names. `GET /commodities` leaves out the codes MDM flags as germinal and `GET /commodities/germinal` keeps only those codes, so the two lists never share a code. The nested list on a commodity search row is not the species catalogue: `01061900` nested 100 names on search when `GET /mdm/trade/product/commodities/{code}/species` holds 1,234. Captures that show each shape are the keys `cattle`, `Bos taurus`, `0102`, `01061900`, `010` and `ostrich` in `trade-imports-stub`'s `mdmProductSearchResponses.json`.
 
 ### Metrics
 
