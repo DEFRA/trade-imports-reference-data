@@ -15,14 +15,15 @@ import org.springframework.stereotype.Component;
  * Records each call to a dependency as the timer {@code external.call.duration} and the
  * distribution summary {@code external.call.failure} (1 for a failure, 0 for a success), both
  * tagged {@code dependency} and {@code operation}, and logs it with the ECS {@code event.*} fields.
- * A call that threw logs the throwable with the ECS {@code error.type} and {@code error.message}
- * fields; a call the dependency answered with an error status logs {@code
- * http.response.status_code}.
+ * A call that threw logs the throwable; a call the dependency answered with an error status logs
+ * {@code http.response.status_code}.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ExternalCallRecorder {
+
+  private static final String EXTERNAL_CALL_COMPLETED = "External call completed";
 
   private final MeterRegistry meterRegistry;
 
@@ -34,8 +35,7 @@ public class ExternalCallRecorder {
    */
   public void recordSuccess(ExternalCall call, Duration elapsed) {
     recordMeters(call, elapsed, 0);
-    callLine(Level.INFO, call, "success", elapsed)
-        .log("External call {} success in {} ms", actionOf(call), elapsed.toMillis());
+    callLine(Level.INFO, call, "success", elapsed).log(EXTERNAL_CALL_COMPLETED);
   }
 
   /**
@@ -47,11 +47,7 @@ public class ExternalCallRecorder {
    */
   public void recordFailure(ExternalCall call, Duration elapsed, Throwable cause) {
     recordMeters(call, elapsed, 1);
-    callLine(Level.WARN, call, "failure", elapsed)
-        .addKeyValue("error.type", cause.getClass().getName())
-        .addKeyValue("error.message", cause.getMessage())
-        .setCause(cause)
-        .log("External call {} failure in {} ms", actionOf(call), elapsed.toMillis());
+    callLine(Level.WARN, call, "failure", elapsed).setCause(cause).log(EXTERNAL_CALL_COMPLETED);
   }
 
   /**
@@ -65,11 +61,7 @@ public class ExternalCallRecorder {
     recordMeters(call, elapsed, 1);
     callLine(Level.WARN, call, "failure", elapsed)
         .addKeyValue("http.response.status_code", status)
-        .log(
-            "External call {} failure in {} ms with status {}",
-            actionOf(call),
-            elapsed.toMillis(),
-            status);
+        .log(EXTERNAL_CALL_COMPLETED);
   }
 
   private void recordMeters(ExternalCall call, Duration elapsed, int failure) {

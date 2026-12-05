@@ -19,6 +19,8 @@ import uk.gov.defra.trade.imports.client.MdmCommodity;
 import uk.gov.defra.trade.imports.client.MdmProductPage;
 import uk.gov.defra.trade.imports.client.MdmProductSearchResult;
 import uk.gov.defra.trade.imports.client.MdmService;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @Service
@@ -34,8 +36,13 @@ public class CommoditySearchService {
   public CommoditySearchResponse search(String searchTerm, int page, int size) {
     String trimmedSearchTerm = searchTerm == null ? "" : searchTerm.trim();
     if (trimmedSearchTerm.length() < MINIMUM_SEARCH_LENGTH) {
-      log.info("Commodity search term '{}' is shorter than {} characters, so MDM is not asked",
-          trimmedSearchTerm, MINIMUM_SEARCH_LENGTH);
+      log.atInfo()
+          .addKeyValue(
+              LogFields.TENANT_MESSAGE,
+              NamedValuesText.of(
+                  "searchTermLength", trimmedSearchTerm.length(),
+                  "minimumSearchLength", MINIMUM_SEARCH_LENGTH))
+          .log("Commodity search term is too short, so MDM is not asked");
       return CommoditySearchResponse.builder()
           .total(0).page(page).size(size).groups(List.of()).build();
     }
@@ -44,14 +51,16 @@ public class CommoditySearchService {
         mdmService.searchProducts(trimmedSearchTerm, page, size);
     Set<String> germinalCodes = germinalCodesAmong(productPage.content());
     if (!germinalCodes.isEmpty()) {
-      log.info("Commodity search for '{}' leaves out germinal codes {}", trimmedSearchTerm,
-          germinalCodes);
+      log.atInfo()
+          .addKeyValue(
+              LogFields.TENANT_MESSAGE,
+              NamedValuesText.of("germinalCodes", germinalCodes))
+          .log("Commodity search leaves out germinal codes");
     }
     List<SpeciesMatch> candidates = speciesMatchesIn(productPage.content(), germinalCodes);
     List<SpeciesMatch> matches = namedAndDistinct(candidates);
     List<SpeciesMatch> listed = matches.stream().limit(size).toList();
-    logWhatIsLeftOut(trimmedSearchTerm, productPage.content(), candidates,
-        matches.size() - listed.size());
+    logWhatIsLeftOut(productPage.content(), candidates, matches.size() - listed.size());
 
     return CommoditySearchResponse.builder()
         .total(matches.size())
@@ -61,7 +70,7 @@ public class CommoditySearchService {
         .build();
   }
 
-  private static void logWhatIsLeftOut(String searchTerm, List<MdmProductSearchResult> rows,
+  private static void logWhatIsLeftOut(List<MdmProductSearchResult> rows,
       List<SpeciesMatch> candidates, int speciesBeyondPageSize) {
     long rowsWithNoCode = rows.stream().filter(row -> codeOf(row) == null).count();
     long speciesWithNoLatinName =
@@ -69,9 +78,14 @@ public class CommoditySearchService {
     if (rowsWithNoCode == 0 && speciesWithNoLatinName == 0 && speciesBeyondPageSize == 0) {
       return;
     }
-    log.info("Commodity search for '{}' leaves out {} MDM rows with no code, {} species with no "
-            + "Latin name and {} species beyond the page size", searchTerm, rowsWithNoCode,
-        speciesWithNoLatinName, speciesBeyondPageSize);
+    log.atInfo()
+        .addKeyValue(
+            LogFields.TENANT_MESSAGE,
+            NamedValuesText.of(
+                "rowsWithNoCode", rowsWithNoCode,
+                "speciesWithNoLatinName", speciesWithNoLatinName,
+                "speciesBeyondPageSize", speciesBeyondPageSize))
+        .log("Commodity search leaves out MDM rows and species");
   }
 
   private Set<String> germinalCodesAmong(List<MdmProductSearchResult> rows) {

@@ -1,8 +1,12 @@
 package uk.gov.defra.trade.imports.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertThrowable;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
+import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,9 +25,25 @@ class ProxyConfigTest {
         System.clearProperty("https.proxyPort");
     }
 
+    @Test
+    void configureProxy_unparseableUrl_setsNoProxyAndLogsTheRedactedUrlWithTheParseFailure() {
+        String proxyUrl = "http://proxy-user:s3cret-password@proxy example:3128";
+        String parseFailure = assertThrows(IllegalArgumentException.class, () -> URI.create(proxyUrl)).getMessage();
+        ReflectionTestUtils.setField(proxyConfig, "httpProxy", proxyUrl);
+
+        var events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
+
+        assertThat(System.getProperty("http.proxyHost")).isNull();
+        assertThat(events).hasSize(1);
+        assertThat(keyValues(events.getFirst()).get("tenant.message").toString())
+            .contains("***@")
+            .doesNotContain("proxy-user")
+            .doesNotContain("password");
+        assertThrowable(events.getFirst(), "java.lang.IllegalArgumentException", parseFailure);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
-        "http://proxy-user:s3cret-password@proxy example:3128",
         "proxy-user:s3cret-password@proxy.example:3128",
         "http://proxy-user:s3cret@password@proxy.example:3128"
     })
@@ -34,7 +54,7 @@ class ProxyConfigTest {
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
         assertThat(events).isNotEmpty().allSatisfy(event -> {
-            assertThat(event.getFormattedMessage())
+            assertThat(keyValues(event).get("tenant.message").toString())
                 .contains("***@")
                 .doesNotContain("proxy-user")
                 .doesNotContain("password");

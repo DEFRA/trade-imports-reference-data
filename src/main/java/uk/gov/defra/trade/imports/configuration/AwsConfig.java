@@ -11,6 +11,8 @@ import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenRequest;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 import software.amazon.awssdk.services.sts.model.StsException;
 import uk.gov.defra.trade.imports.exceptions.TradeImportsReferenceDataException;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @Configuration
@@ -45,7 +47,10 @@ public class AwsConfig {
                 .build();
             GetWebIdentityTokenResponse response = stsClient.getWebIdentityToken(request);
 
-            log.info("STS WebIdentityToken issued at: {}", LocalDateTime.now());
+            log.atInfo()
+                .addKeyValue(
+                    LogFields.TENANT_MESSAGE, NamedValuesText.of("issuedAt", LocalDateTime.now()))
+                .log("STS WebIdentityToken issued");
 
             return response.webIdentityToken();
         } catch (StsException ex) {

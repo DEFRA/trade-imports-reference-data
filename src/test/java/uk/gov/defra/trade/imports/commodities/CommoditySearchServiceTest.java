@@ -6,8 +6,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
-import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +23,7 @@ import uk.gov.defra.trade.imports.client.MdmProductSearchResult.ResultType;
 import uk.gov.defra.trade.imports.client.MdmService;
 import uk.gov.defra.trade.imports.client.MdmSpecies;
 import uk.gov.defra.trade.imports.configuration.MdmConfiguration;
+import uk.gov.defra.trade.imports.testsupport.CapturedLogs.LoggedLine;
 
 @ExtendWith(MockitoExtension.class)
 class CommoditySearchServiceTest {
@@ -194,9 +195,10 @@ class CommoditySearchServiceTest {
 
     var events = loggedBy(CommoditySearchService.class, () -> service.search("bos", 0, 1));
 
-    assertThat(events).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-        "Commodity search for 'bos' leaves out 1 MDM rows with no code, 1 species with no "
-            + "Latin name and 1 species beyond the page size");
+    assertThat(loggedLinesOf(events)).containsExactly(
+        new LoggedLine(
+            "Commodity search leaves out MDM rows and species",
+            "rowsWithNoCode 1, speciesWithNoLatinName 1, speciesBeyondPageSize 1"));
   }
 
   @Test
