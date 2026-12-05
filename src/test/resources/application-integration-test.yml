@@ -58,10 +58,11 @@ aws:
 
 # Logging configuration
 logging:
+  config: classpath:logback-integration-test.xml
   level:
     root: INFO
-    uk.gov.defra.trade.imports.animals: ${LOG_LEVEL:INFO}
-    uk.gov.defra.trade.imports.animals.common.metrics: ${LOGGING_LEVEL_UK_GOV_DEFRA_CDP_TRADE_DEMO_COMMON_METRICS:INFO}
+    uk.gov.defra.trade.imports: ${LOG_LEVEL:INFO}
+    uk.gov.defra.trade.imports.metrics: ${LOGGING_LEVEL_UK_GOV_DEFRA_TRADE_IMPORTS_METRICS:INFO}
     org.springframework: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK:INFO}
     org.springframework.web: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB:DEBUG}
     org.mongodb.driver: ${LOGGING_LEVEL_ORG_MONGODB_DRIVER:WARN}

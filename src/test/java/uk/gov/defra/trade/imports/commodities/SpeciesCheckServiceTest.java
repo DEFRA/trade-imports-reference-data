@@ -11,8 +11,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.commodities.SpeciesCheckService.PAGE_SIZE;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
-import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +27,7 @@ import uk.gov.defra.trade.imports.client.MdmService;
 import uk.gov.defra.trade.imports.client.MdmSpecies;
 import uk.gov.defra.trade.imports.configuration.MdmConfiguration;
 import uk.gov.defra.trade.imports.exceptions.MdmUnavailableException;
+import uk.gov.defra.trade.imports.testsupport.CapturedLogs.LoggedLine;
 
 @ExtendWith(MockitoExtension.class)
 class SpeciesCheckServiceTest {
@@ -65,9 +66,10 @@ class SpeciesCheckServiceTest {
             SpeciesCheckService.class,
             () -> service.check(request(line("0102", "Bos taurus"), line("0102", "Bison bison"))));
 
-    assertThat(events).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-        "Species check found 1 lines MDM does not list under their code: "
-            + "[CommodityLine[code=0102, latinName=Bison bison]]");
+    assertThat(loggedLinesOf(events)).containsExactly(
+        new LoggedLine(
+            "Species check found lines MDM does not list under their code",
+            "unlistedCount 1, unlisted CommodityLine[code=0102, latinName=Bison bison]"));
   }
 
   @Test

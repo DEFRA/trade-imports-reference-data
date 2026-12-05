@@ -99,6 +99,10 @@ Port lists are grouped in `PortType` declaration order: airports, then seaports,
 
 MDM `/search` returns two `resultType`s on one page. A species row is one species under one code. A commodity row is one code with nested `scientificNames`, and counts as one result however many names it holds. Common-name and Latin-name searches come back as species rows (one per code that lists that species). An exact code comes back as one commodity row. A description can mix both, so the nested species of that commodity come back too. `CommoditySearchService` flattens both into groups of Latin names. The nested list on a commodity search row is not the species catalogue: `01061900` nested 100 names on search when `GET /mdm/trade/product/commodities/{code}/species` holds 1,234. Captures that show each shape are the keys `cattle`, `Bos taurus`, `0102`, `01061900`, `010` and `ostrich` in `trade-imports-stub`'s `mdmProductSearchResponses.json`.
 
+### Logging
+
+- Every log message is fixed text. The context goes in the fields CDP keeps (`tenant.message` holds every value, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `mvn verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
+
 ### Metrics
 
 - Which meters reach CloudWatch, and why external calls are also logged, is in [doc/observability.md](doc/observability.md).

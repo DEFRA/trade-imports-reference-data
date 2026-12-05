@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.metrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.MDM_GET_COUNTRIES;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.TRADE_TOKEN;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
@@ -58,7 +59,7 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.INFO);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call mdm/get-countries success in 2 ms");
+        .isEqualTo("External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "mdm/get-countries")
@@ -80,15 +81,13 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.WARN);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call mdm/get-countries failure in 4 ms");
+        .isEqualTo("External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.action", "mdm/get-countries")
         .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", "java.io.IOException")
-        .containsEntry("error.message", "connection refused")
+        .doesNotContainKeys("error.type", "error.message")
         .doesNotContainKey("http.response.status_code");
-    assertThat(line.getThrowableProxy().getClassName()).isEqualTo("java.io.IOException");
-    assertThat(line.getThrowableProxy().getMessage()).isEqualTo("connection refused");
+    assertThrowable(line, "java.io.IOException", "connection refused");
   }
 
   @Test
@@ -102,11 +101,11 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.WARN);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call mdm/get-countries failure in 5 ms with status 503");
+        .isEqualTo("External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.outcome", "failure")
         .containsEntry("http.response.status_code", 503)
-        .doesNotContainKey("error.type");
+        .doesNotContainKeys("error.type", "error.message");
     assertThat(line.getThrowableProxy()).isNull();
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
   }

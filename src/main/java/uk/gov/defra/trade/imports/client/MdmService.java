@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import uk.gov.defra.trade.imports.configuration.CacheConfig;
 import uk.gov.defra.trade.imports.configuration.MdmConfiguration;
 import uk.gov.defra.trade.imports.exceptions.MdmUnavailableException;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @AllArgsConstructor
@@ -117,10 +119,20 @@ public class MdmService {
       Object requestedFor) {
     List<String> traceHeaders = responseEntity.getHeaders().get(MDM_API_TRACE_ID_KEY);
     if (traceHeaders == null || traceHeaders.isEmpty()) {
-      log.warn("No MDM trace id returned for {} request for {}", requestName, requestedFor);
+      log.atWarn()
+          .addKeyValue(
+              LogFields.TENANT_MESSAGE,
+              NamedValuesText.of("requestName", requestName, "requestedFor", requestedFor))
+          .log("No MDM trace id returned");
       return;
     }
-    log.info("MDM trace id for {} request for {} is {}", requestName, requestedFor,
-        traceHeaders.getFirst());
+    log.atInfo()
+        .addKeyValue(
+            LogFields.TENANT_MESSAGE,
+            NamedValuesText.of(
+                "requestName", requestName,
+                "requestedFor", requestedFor,
+                "mdmTraceId", traceHeaders.getFirst()))
+        .log("MDM trace id returned");
   }
 }

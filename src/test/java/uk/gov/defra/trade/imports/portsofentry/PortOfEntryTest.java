@@ -2,10 +2,12 @@ package uk.gov.defra.trade.imports.portsofentry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import uk.gov.defra.trade.imports.client.MdmPortOfEntry;
+import uk.gov.defra.trade.imports.testsupport.CapturedLogs.LoggedLine;
 
 class PortOfEntryTest {
 
@@ -31,10 +33,11 @@ class PortOfEntryTest {
             });
 
     assertThat(ports).allSatisfy(port -> assertThat(port.getType()).isNull());
-    assertThat(events)
-        .singleElement()
-        .satisfies(event -> assertThat(event.getFormattedMessage())
-            .startsWith("MDM port GBHOV has traffic 'Hovercraft', which is not a known port type"));
+    assertThat(loggedLinesOf(events))
+        .containsExactly(
+            new LoggedLine(
+                "MDM port has traffic that is not a known port type, so it is listed last with no type",
+                "portCode GBHOV, traffic Hovercraft"));
   }
 
   private static MdmPortOfEntry mdmPort(String code, String traffic) {
