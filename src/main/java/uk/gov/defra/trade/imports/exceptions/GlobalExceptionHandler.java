@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.exceptions;
 
-import static uk.gov.defra.trade.imports.filter.RequestTracingFilter.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -128,7 +128,7 @@ public class GlobalExceptionHandler {
     problemDetail.setType(URI.create(type));
     problemDetail.setTitle(title);
 
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     if (traceId != null) {
       problemDetail.setProperty("traceId", traceId);
     }

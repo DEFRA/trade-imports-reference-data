@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
 
 import jakarta.validation.ConstraintViolationException;
 import java.lang.reflect.Method;
@@ -39,7 +40,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleValidationException_shouldReturnBadRequestWithFieldErrors() {
         String traceId = "test-trace-123";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
 
         MethodArgumentNotValidException exception = createValidationException(
             new FieldError("notification", "origin", "must not be null"),
@@ -82,7 +83,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleNotFoundException_shouldReturnNotFound() {
         String traceId = "test-trace-456";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
 
         ProblemDetail problemDetail = exceptionHandler.handleNotFoundException(exception);
@@ -113,7 +114,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleConflictException_shouldReturnConflict() {
         String traceId = "test-trace-789";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         ConflictException exception = new ConflictException("Notification with reference DRAFT.IMP.2026.001 already exists");
 
         ProblemDetail problemDetail = exceptionHandler.handleConflictException(exception);
@@ -144,7 +145,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleException_shouldReturnInternalServerError_forRuntimeException() {
         String traceId = "test-trace-999";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         RuntimeException exception = new RuntimeException("Unexpected database error");
 
         ProblemDetail problemDetail = exceptionHandler.handleException(exception);
@@ -194,7 +195,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleBadRequestException_shouldReturnBadRequest() {
-        MDC.put("trace.id", "test-trace-400");
+        MDC.put(TRACE_ID, "test-trace-400");
         ConstraintViolationException exception =
             new ConstraintViolationException("size: must be less than or equal to 100", Set.of());
 
@@ -210,7 +211,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleMdmUnavailable_shouldReturnServiceUnavailable() {
-        MDC.put("trace.id", "test-trace-503");
+        MDC.put(TRACE_ID, "test-trace-503");
         MdmUnavailableException exception =
             new MdmUnavailableException("MDM returned no body for commodities request for [0102]");
 
@@ -227,7 +228,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleTokenEndpointUnavailable_shouldReturnServiceUnavailable() {
-        MDC.put("trace.id", "test-trace-token-503");
+        MDC.put(TRACE_ID, "test-trace-token-503");
         TokenEndpointUnavailableException exception =
             new TokenEndpointUnavailableException(
                 "Token endpoint unavailable", new RuntimeException("503"));

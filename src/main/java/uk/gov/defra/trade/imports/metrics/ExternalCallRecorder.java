@@ -10,6 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.logging.LogFields;
+
+import static uk.gov.defra.trade.imports.logging.LogFields.HTTP_RESPONSE_STATUS_CODE;
 
 /**
  * Records each call to a dependency as the timer {@code external.call.duration} and the
@@ -60,7 +63,7 @@ public class ExternalCallRecorder {
   public void recordFailure(ExternalCall call, Duration elapsed, int status) {
     recordMeters(call, elapsed, 1);
     callLine(Level.WARN, call, "failure", elapsed)
-        .addKeyValue("http.response.status_code", status)
+        .addKeyValue(HTTP_RESPONSE_STATUS_CODE, status)
         .log(EXTERNAL_CALL_COMPLETED);
   }
 
@@ -84,10 +87,10 @@ public class ExternalCallRecorder {
   private static LoggingEventBuilder callLine(
       Level level, ExternalCall call, String outcome, Duration elapsed) {
     return log.atLevel(level)
-        .addKeyValue("event.category", "external-call")
-        .addKeyValue("event.action", actionOf(call))
-        .addKeyValue("event.outcome", outcome)
-        .addKeyValue("event.duration", elapsed.toNanos());
+        .addKeyValue(LogFields.EVENT_CATEGORY, "external-call")
+        .addKeyValue(LogFields.EVENT_ACTION, actionOf(call))
+        .addKeyValue(LogFields.EVENT_OUTCOME, outcome)
+        .addKeyValue(LogFields.EVENT_DURATION, elapsed.toNanos());
   }
 
   private static String actionOf(ExternalCall call) {

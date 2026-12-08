@@ -1,4 +1,4 @@
-export const SERVICE_NAME = 'trade-imports-reference-data'
+const SERVICE_NAME = 'trade-imports-reference-data'
 
 export const SERVICE = { serviceName: SERVICE_NAME, serviceVersion: 'test' }
 
