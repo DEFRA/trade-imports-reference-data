@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import jakarta.validation.ConstraintViolationException;
 import java.lang.reflect.Method;
 import java.net.URI;
@@ -16,11 +19,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 class GlobalExceptionHandlerTest {
 
@@ -207,6 +213,27 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getType())
             .isEqualTo(URI.create("https://api.cdp.defra.cloud/problems/bad-request"));
         assertThat(problemDetail.getProperties()).containsEntry("traceId", "test-trace-400");
+    }
+
+    @Test
+    void handleBadRequestException_logsTheStandInWithoutTheParserMessage_forUnreadableBody() {
+        HttpMessageNotReadableException exception = new HttpMessageNotReadableException(
+            "JSON parse error: Unrecognized token 'Alice'", (HttpInputMessage) null);
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleBadRequestException(exception));
+
+        assertThat(lines).singleElement().satisfies(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage()).isEqualTo("Bad request");
+            assertThat(event.getThrowableProxy().getClassName())
+                .isEqualTo(ExceptionWithoutInput.class.getName());
+            assertThat(event.getThrowableProxy().getMessage())
+                .isEqualTo("Exception whose message can quote its input: "
+                    + HttpMessageNotReadableException.class.getName());
+            assertThat(event.getThrowableProxy().getCause()).isNull();
+            assertThat(event.getThrowableProxy().getMessage()).doesNotContain("Alice");
+        });
     }
 
     @Test

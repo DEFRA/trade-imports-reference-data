@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -51,7 +52,11 @@ public class GlobalExceptionHandler {
       MethodArgumentTypeMismatchException.class
   })
   public ProblemDetail handleBadRequestException(Exception ex) {
-    log.warn("Bad request", ex);
+    Throwable loggedCause =
+        ex instanceof HttpMessageNotReadableException
+            ? ExceptionWithoutInput.standingInFor(ex)
+            : ex;
+    log.warn("Bad request", loggedCause);
 
     return problemDetail(
         HttpStatus.BAD_REQUEST,
