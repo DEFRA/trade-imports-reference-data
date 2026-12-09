@@ -1,12 +1,9 @@
 package uk.gov.defra.trade.imports.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
-import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,9 +23,8 @@ class ProxyConfigTest {
     }
 
     @Test
-    void configureProxy_unparseableUrl_setsNoProxyAndLogsTheRedactedUrlWithTheParseFailure() {
+    void configureProxy_unparseableUrl_setsNoProxyAndLogsTheRedactedUrlWithoutThrowable() {
         String proxyUrl = "http://proxy-user:s3cret-password@proxy example:3128";
-        String parseFailure = assertThrows(IllegalArgumentException.class, () -> URI.create(proxyUrl)).getMessage();
         ReflectionTestUtils.setField(proxyConfig, "httpProxy", proxyUrl);
 
         var events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
@@ -39,7 +35,7 @@ class ProxyConfigTest {
             .contains("***@")
             .doesNotContain("proxy-user")
             .doesNotContain("password");
-        assertThrowable(events.getFirst(), "java.lang.IllegalArgumentException", parseFailure);
+        assertThat(events.getFirst().getThrowableProxy()).isNull();
     }
 
     @ParameterizedTest

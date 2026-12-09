@@ -55,7 +55,6 @@ public class ProxyConfig {
                 .addKeyValue(
                     LogFields.TENANT_MESSAGE,
                     NamedValuesText.of("proxy", redactCredentials(httpProxy)))
-                .setCause(e)
                 .log("Failed to parse HTTP_PROXY");
         }
     }
