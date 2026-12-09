@@ -8,7 +8,7 @@
 
 ## External-call metrics
 
-Every call to a system outside the INS boundary is recorded by `ExternalCallRecorder` as two Micrometer meters, tagged `dependency` and `operation`:
+Every call to MDM or the trade-token endpoint is recorded by `ExternalCallRecorder` as two Micrometer meters, tagged `dependency` and `operation`:
 
 - `external.call.duration`: a timer of how long the call took, published in milliseconds
 - `external.call.failure`: a distribution summary of 1 for a failed call (an exception, or an HTTP status of 400 or more) and 0 for a successful one, so its average is the failure rate
