@@ -53,32 +53,33 @@ public final class CapturedLogs {
   }
 
   public static ILoggingEvent assertOneLine(
-      List<ILoggingEvent> lines, Level level, String formattedMessage) {
-    assertThat(lines).hasSize(1);
-    ILoggingEvent line = lines.getFirst();
-    assertThat(line.getLevel()).isEqualTo(level);
-    assertThat(line.getFormattedMessage()).isEqualTo(formattedMessage);
-    return line;
+      List<ILoggingEvent> events, Level level, String formattedMessage) {
+    assertThat(events).hasSize(1);
+    ILoggingEvent event = events.getFirst();
+    assertThat(event.getLevel()).isEqualTo(level);
+    assertThat(event.getFormattedMessage()).isEqualTo(formattedMessage);
+    return event;
   }
 
   public record LoggedLine(String message, String tenantMessage) {}
 
-  public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> lines) {
-    return lines.stream()
-        .map(
-            line -> {
-              Object tenantMessage = keyValues(line).get("tenant.message");
-              return new LoggedLine(
-                  line.getFormattedMessage(),
-                  tenantMessage == null ? null : tenantMessage.toString());
-            })
-        .toList();
+  public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
+    return events.stream().map(CapturedLogs::loggedLine).toList();
   }
 
-  public static void assertThrowable(ILoggingEvent line, String className, String message) {
-    assertThat(line.getThrowableProxy()).isNotNull();
-    assertThat(line.getThrowableProxy().getClassName()).isEqualTo(className);
-    assertThat(line.getThrowableProxy().getMessage()).isEqualTo(message);
+  public static void assertThrowable(ILoggingEvent event, String className, String message) {
+    assertThat(event.getThrowableProxy()).isNotNull();
+    assertThat(event.getThrowableProxy().getClassName()).isEqualTo(className);
+    assertThat(event.getThrowableProxy().getMessage()).isEqualTo(message);
+  }
+
+  private static LoggedLine loggedLine(ILoggingEvent event) {
+    return new LoggedLine(
+        event.getFormattedMessage(), textOf(keyValues(event).get("tenant.message")));
+  }
+
+  private static String textOf(Object value) {
+    return value == null ? null : value.toString();
   }
 
   public static Map<String, Object> keyValues(ILoggingEvent event) {

@@ -1,8 +1,8 @@
 package uk.gov.defra.trade.imports.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -22,24 +22,9 @@ class ProxyConfigTest {
         System.clearProperty("https.proxyPort");
     }
 
-    @Test
-    void configureProxy_unparseableUrl_setsNoProxyAndLogsTheRedactedUrlWithoutThrowable() {
-        String proxyUrl = "http://proxy-user:s3cret-password@proxy example:3128";
-        ReflectionTestUtils.setField(proxyConfig, "httpProxy", proxyUrl);
-
-        var events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
-
-        assertThat(System.getProperty("http.proxyHost")).isNull();
-        assertThat(events).hasSize(1);
-        assertThat(keyValues(events.getFirst()).get("tenant.message").toString())
-            .contains("***@")
-            .doesNotContain("proxy-user")
-            .doesNotContain("password");
-        assertThat(events.getFirst().getThrowableProxy()).isNull();
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
+        "http://proxy-user:s3cret-password@proxy example:3128",
         "proxy-user:s3cret-password@proxy.example:3128",
         "http://proxy-user:s3cret@password@proxy.example:3128"
     })
@@ -49,13 +34,12 @@ class ProxyConfigTest {
         var events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
-        assertThat(events).isNotEmpty().allSatisfy(event -> {
-            assertThat(keyValues(event).get("tenant.message").toString())
-                .contains("***@")
-                .doesNotContain("proxy-user")
-                .doesNotContain("password");
-            assertThat(event.getThrowableProxy()).isNull();
-        });
+        assertThat(events).hasSize(1);
+        assertThat(loggedLinesOf(events).getFirst().tenantMessage())
+            .contains("***@")
+            .doesNotContain("proxy-user")
+            .doesNotContain("password");
+        assertThat(events.getFirst().getThrowableProxy()).isNull();
     }
 
     @Test
