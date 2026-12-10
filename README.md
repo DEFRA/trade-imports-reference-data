@@ -101,7 +101,7 @@ MDM `/search` returns two `resultType`s on one page. A species row is one specie
 
 ### Logging
 
-- Every log message is fixed text. The context goes in the fields CDP keeps (`tenant.message` holds every value, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `mvn verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
+- Every log message is fixed text. The context goes in the fields CDP keeps (a value with no field of its own goes in `tenant.message`, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `mvn verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
 
 ### Metrics
 
