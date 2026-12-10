@@ -2,6 +2,7 @@ package uk.gov.defra.trade.imports.testsupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
@@ -49,6 +50,15 @@ public final class CapturedLogs {
       appender.stop();
     }
     return events;
+  }
+
+  public static ILoggingEvent assertOneLine(
+      List<ILoggingEvent> lines, Level level, String formattedMessage) {
+    assertThat(lines).hasSize(1);
+    ILoggingEvent line = lines.getFirst();
+    assertThat(line.getLevel()).isEqualTo(level);
+    assertThat(line.getFormattedMessage()).isEqualTo(formattedMessage);
+    return line;
   }
 
   public record LoggedLine(String message, String tenantMessage) {}
