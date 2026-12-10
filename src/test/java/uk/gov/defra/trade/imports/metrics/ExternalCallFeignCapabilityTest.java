@@ -95,7 +95,7 @@ class ExternalCallFeignCapabilityTest {
   }
 
   @Test
-  void enrich_shouldRecordAFailureAndRethrowIt_whenTheCallThrowsARuntimeException() {
+  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrowsARuntimeException() {
     IllegalStateException decoderError = new IllegalStateException("could not decode");
     Client enriched =
         enriched(
@@ -117,7 +117,7 @@ class ExternalCallFeignCapabilityTest {
   }
 
   @Test
-  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrows() {
+  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrowsAnIOException() {
     IOException refused = new IOException("connection refused");
     Client enriched =
         enriched(
