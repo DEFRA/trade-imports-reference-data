@@ -35,10 +35,13 @@ public class SpeciesCheckService {
         .filter(line -> !isListed(line, latinNamesByCode))
         .toList();
     if (!unlisted.isEmpty()) {
-      log.atWarn()
-          .addKeyValue(
-              LogFields.TENANT_MESSAGE,
-              NamedValuesText.of("unlistedCount", unlisted.size(), "unlisted", unlisted))
+      LogFields.withTenantMessage(
+              log.atWarn(),
+              NamedValuesText.of(
+                  "unlistedCount",
+                  unlisted.size(),
+                  "unlisted",
+                  unlisted.stream().map(line -> line.code() + " " + line.latinName()).toList()))
           .log("Species check found lines MDM does not list under their code");
     }
     return SpeciesCheckResponse.builder().unlisted(unlisted).build();

@@ -36,9 +36,8 @@ public class CommoditySearchService {
   public CommoditySearchResponse search(String searchTerm, int page, int size) {
     String trimmedSearchTerm = searchTerm == null ? "" : searchTerm.trim();
     if (trimmedSearchTerm.length() < MINIMUM_SEARCH_LENGTH) {
-      log.atInfo()
-          .addKeyValue(
-              LogFields.TENANT_MESSAGE,
+      LogFields.withTenantMessage(
+              log.atInfo(),
               NamedValuesText.of(
                   "searchTermLength", trimmedSearchTerm.length(),
                   "minimumSearchLength", MINIMUM_SEARCH_LENGTH))
@@ -51,16 +50,18 @@ public class CommoditySearchService {
         mdmService.searchProducts(trimmedSearchTerm, page, size);
     Set<String> germinalCodes = germinalCodesAmong(productPage.content());
     if (!germinalCodes.isEmpty()) {
-      log.atInfo()
-          .addKeyValue(
-              LogFields.TENANT_MESSAGE,
-              NamedValuesText.of("germinalCodes", germinalCodes))
+      LogFields.withTenantMessage(
+              log.atInfo(),
+              NamedValuesText.of(
+                  "searchTerm", trimmedSearchTerm,
+                  "germinalCodes", germinalCodes))
           .log("Commodity search leaves out germinal codes");
     }
     List<SpeciesMatch> candidates = speciesMatchesIn(productPage.content(), germinalCodes);
     List<SpeciesMatch> matches = namedAndDistinct(candidates);
     List<SpeciesMatch> listed = matches.stream().limit(size).toList();
-    logWhatIsLeftOut(productPage.content(), candidates, matches.size() - listed.size());
+    logWhatIsLeftOut(trimmedSearchTerm, productPage.content(), candidates,
+        matches.size() - listed.size());
 
     return CommoditySearchResponse.builder()
         .total(matches.size())
@@ -70,7 +71,7 @@ public class CommoditySearchService {
         .build();
   }
 
-  private static void logWhatIsLeftOut(List<MdmProductSearchResult> rows,
+  private static void logWhatIsLeftOut(String searchTerm, List<MdmProductSearchResult> rows,
       List<SpeciesMatch> candidates, int speciesBeyondPageSize) {
     long rowsWithNoCode = rows.stream().filter(row -> codeOf(row) == null).count();
     long speciesWithNoLatinName =
@@ -78,10 +79,10 @@ public class CommoditySearchService {
     if (rowsWithNoCode == 0 && speciesWithNoLatinName == 0 && speciesBeyondPageSize == 0) {
       return;
     }
-    log.atInfo()
-        .addKeyValue(
-            LogFields.TENANT_MESSAGE,
+    LogFields.withTenantMessage(
+            log.atInfo(),
             NamedValuesText.of(
+                "searchTerm", searchTerm,
                 "rowsWithNoCode", rowsWithNoCode,
                 "speciesWithNoLatinName", speciesWithNoLatinName,
                 "speciesBeyondPageSize", speciesBeyondPageSize))

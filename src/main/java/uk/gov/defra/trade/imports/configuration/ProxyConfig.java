@@ -32,9 +32,8 @@ public class ProxyConfig {
             int proxyPort = proxyUri.getPort();
 
             if (proxyHost == null || proxyPort == -1) {
-                log.atWarn()
-                    .addKeyValue(
-                        LogFields.TENANT_MESSAGE,
+                LogFields.withTenantMessage(
+                        log.atWarn(),
                         NamedValuesText.of(
                             "proxy", redactCredentials(httpProxy), "expected", "http://host:port"))
                     .log("Invalid HTTP_PROXY format");
@@ -44,17 +43,13 @@ public class ProxyConfig {
             setProxySystemProperties(proxyHost, proxyPort);
             ProxySelector.setDefault(ProxySelector.of(new InetSocketAddress(proxyHost, proxyPort)));
 
-            log.atInfo()
-                .addKeyValue(
-                    LogFields.TENANT_MESSAGE,
-                    NamedValuesText.of("host", proxyHost, "port", proxyPort))
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("host", proxyHost, "port", proxyPort))
                 .log("HTTP proxy configured");
 
         } catch (IllegalArgumentException e) {
-            log.atError()
-                .addKeyValue(
-                    LogFields.TENANT_MESSAGE,
-                    NamedValuesText.of("proxy", redactCredentials(httpProxy)))
+            LogFields.withTenantMessage(
+                    log.atError(), NamedValuesText.of("proxy", redactCredentials(httpProxy)))
                 .log("Failed to parse HTTP_PROXY");
         }
     }

@@ -29,10 +29,8 @@ public class PortOfEntry {
     this.name = mdm.getName();
     this.type = PortType.fromTraffic(mdm.getTraffic()).orElse(null);
     if (type == null && REPORTED_UNKNOWN_TRAFFIC_BY_PORT.add(code + "|" + mdm.getTraffic())) {
-      log.atWarn()
-          .addKeyValue(
-              LogFields.TENANT_MESSAGE,
-              NamedValuesText.of("portCode", code, "traffic", mdm.getTraffic()))
+      LogFields.withTenantMessage(
+              log.atWarn(), NamedValuesText.of("portCode", code, "traffic", mdm.getTraffic()))
           .log("MDM port has traffic that is not a known port type, so it is listed last with no type");
     }
   }

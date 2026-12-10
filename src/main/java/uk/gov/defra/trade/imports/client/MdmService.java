@@ -119,16 +119,14 @@ public class MdmService {
       Object requestedFor) {
     List<String> traceHeaders = responseEntity.getHeaders().get(MDM_API_TRACE_ID_KEY);
     if (traceHeaders == null || traceHeaders.isEmpty()) {
-      log.atWarn()
-          .addKeyValue(
-              LogFields.TENANT_MESSAGE,
+      LogFields.withTenantMessage(
+              log.atWarn(),
               NamedValuesText.of("requestName", requestName, "requestedFor", requestedFor))
           .log("No MDM trace id returned");
       return;
     }
-    log.atInfo()
-        .addKeyValue(
-            LogFields.TENANT_MESSAGE,
+    LogFields.withTenantMessage(
+            log.atInfo(),
             NamedValuesText.of(
                 "requestName", requestName,
                 "requestedFor", requestedFor,

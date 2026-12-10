@@ -198,7 +198,34 @@ class CommoditySearchServiceTest {
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
             "Commodity search leaves out MDM rows and species",
-            "rowsWithNoCode 1, speciesWithNoLatinName 1, speciesBeyondPageSize 1"));
+            "searchTerm bos, rowsWithNoCode 1, speciesWithNoLatinName 1, "
+                + "speciesBeyondPageSize 1"));
+  }
+
+  @Test
+  void search_logsTheLengthOfATrimmedTermTooShortToSearch() {
+    var events = loggedBy(CommoditySearchService.class, () -> service.search(" c ", 0, 10));
+
+    assertThat(loggedLinesOf(events)).containsExactly(
+        new LoggedLine(
+            "Commodity search term is too short, so MDM is not asked",
+            "searchTermLength 1, minimumSearchLength 2"));
+  }
+
+  @Test
+  void search_logsTheTrimmedTermAndTheGerminalCodesItLeavesOut() {
+    givenMdmSearchAnswers("cattle", 0, 10, page(
+        species("0102", "Bos taurus", "Cattle or Cow"),
+        species("05119985", "Bos taurus", "Cattle or Cow")));
+    givenMdmCommodities(commodity("0102", false), commodity("05119985", true));
+
+    var events =
+        loggedBy(CommoditySearchService.class, () -> service.search("  cattle  ", 0, 10));
+
+    assertThat(loggedLinesOf(events)).containsExactly(
+        new LoggedLine(
+            "Commodity search leaves out germinal codes",
+            "searchTerm cattle, germinalCodes 05119985"));
   }
 
   @Test

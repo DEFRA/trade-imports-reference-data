@@ -64,12 +64,15 @@ class SpeciesCheckServiceTest {
     var events =
         loggedBy(
             SpeciesCheckService.class,
-            () -> service.check(request(line("0102", "Bos taurus"), line("0102", "Bison bison"))));
+            () -> service.check(request(
+                line("0102", "Bos taurus"),
+                line("0102", "Bison bison"),
+                line("0102", "Bubalus bubalis"))));
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
             "Species check found lines MDM does not list under their code",
-            "unlistedCount 1, unlisted CommodityLine[code=0102, latinName=Bison bison]"));
+            "unlistedCount 2, unlisted 0102 Bison bison,0102 Bubalus bubalis"));
   }
 
   @Test

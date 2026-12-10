@@ -47,9 +47,8 @@ public class AwsConfig {
                 .build();
             GetWebIdentityTokenResponse response = stsClient.getWebIdentityToken(request);
 
-            log.atInfo()
-                .addKeyValue(
-                    LogFields.TENANT_MESSAGE, NamedValuesText.of("issuedAt", LocalDateTime.now()))
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("issuedAt", LocalDateTime.now()))
                 .log("STS WebIdentityToken issued");
 
             return response.webIdentityToken();
