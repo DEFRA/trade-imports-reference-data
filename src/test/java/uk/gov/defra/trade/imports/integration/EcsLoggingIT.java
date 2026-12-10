@@ -5,8 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.defra.trade.imports.testsupport.CapturedConsole.captureSystemOut;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,11 +23,9 @@ class EcsLoggingIT extends IntegrationBase {
 
     @Test
     void requestLogging_shouldWriteTheRequestFieldsNestedAndNotFlat() throws Exception {
-        CapturedConsole console = captureSystemOut();
-        try (console) {
-            mockMvc.perform(get("/actuator/info").header("x-cdp-request-id", "test-trace-123"))
-                    .andExpect(status().isNotFound());
-        }
+        CapturedConsole console = consoleWhileWebLoggerAtDebug(
+                () -> mockMvc.perform(get("/actuator/info").header("x-cdp-request-id", "test-trace-123"))
+                        .andExpect(status().isNotFound()));
 
         JsonNode logJson = requestLogLine(console);
 
@@ -46,22 +47,31 @@ class EcsLoggingIT extends IntegrationBase {
 
     @Test
     void healthEndpoint_shouldBeFilteredFromLogs() throws Exception {
-        CapturedConsole console = captureSystemOut();
-        try (console) {
-            mockMvc.perform(get("/health")).andExpect(status().isOk());
-        }
+        CapturedConsole console = consoleWhileWebLoggerAtDebug(
+                () -> mockMvc.perform(get("/health")).andExpect(status().isOk()));
 
         assertThat(console.text()).doesNotContain("/health");
     }
 
     @Test
     void missingTraceIdHeader_shouldOmitTraceId() throws Exception {
-        CapturedConsole console = captureSystemOut();
-        try (console) {
-            mockMvc.perform(get("/actuator/info")).andExpect(status().isNotFound());
-        }
+        CapturedConsole console = consoleWhileWebLoggerAtDebug(
+                () -> mockMvc.perform(get("/actuator/info")).andExpect(status().isNotFound()));
 
         assertThat(requestLogLine(console).has("trace")).isFalse();
+    }
+
+    private static CapturedConsole consoleWhileWebLoggerAtDebug(Requests requests) throws Exception {
+        Logger webLogger = (Logger) LoggerFactory.getLogger("org.springframework.web");
+        Level configuredLevel = webLogger.getLevel();
+        webLogger.setLevel(Level.DEBUG);
+        CapturedConsole console = captureSystemOut();
+        try (console) {
+            requests.perform();
+        } finally {
+            webLogger.setLevel(configuredLevel);
+        }
+        return console;
     }
 
     private static JsonNode requestLogLine(CapturedConsole console) {
@@ -69,5 +79,10 @@ class EcsLoggingIT extends IntegrationBase {
                 .filter(line -> line.path("url").has("path"))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No console line has url.path"));
+    }
+
+    @FunctionalInterface
+    private interface Requests {
+        void perform() throws Exception;
     }
 }
