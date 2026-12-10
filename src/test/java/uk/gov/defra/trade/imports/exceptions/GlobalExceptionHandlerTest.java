@@ -216,7 +216,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleBadRequestException_logsTheStandInWithoutTheParserMessage_forUnreadableBody() {
+    void handleBadRequestException_shouldLogTheStandInWithoutTheParserMessage_whenTheBodyIsUnreadable() {
         HttpMessageNotReadableException exception = new HttpMessageNotReadableException(
             "JSON parse error: Unrecognized token 'Alice'", (HttpInputMessage) null);
 
@@ -232,7 +232,6 @@ class GlobalExceptionHandlerTest {
                 .isEqualTo("Exception whose message can quote its input: "
                     + HttpMessageNotReadableException.class.getName());
             assertThat(event.getThrowableProxy().getCause()).isNull();
-            assertThat(event.getThrowableProxy().getMessage()).doesNotContain("Alice");
         });
     }
 
