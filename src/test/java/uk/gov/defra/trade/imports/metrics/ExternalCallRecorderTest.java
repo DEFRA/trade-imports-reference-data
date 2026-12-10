@@ -17,6 +17,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ExternalCallRecorderTest {
@@ -69,7 +70,7 @@ class ExternalCallRecorderTest {
   }
 
   @Test
-  void recordFailure_shouldLogOneWarnLineWithTheErrorFieldsAndTheThrowable_whenTheCallThrew() {
+  void recordFailure_shouldLogOneWarnLineWithTheEventFieldsAndTheThrowable_whenTheCallThrew() {
     IOException cause = new IOException("connection refused");
 
     List<ILoggingEvent> lines =
@@ -83,10 +84,11 @@ class ExternalCallRecorderTest {
     assertThat(line.getFormattedMessage())
         .isEqualTo("External call completed");
     assertThat(keyValues(line))
-        .containsEntry("event.action", "mdm/get-countries")
-        .containsEntry("event.outcome", "failure")
-        .doesNotContainKeys("error.type", "error.message")
-        .doesNotContainKey("http.response.status_code");
+        .containsExactly(
+            Map.entry("event.category", "external-call"),
+            Map.entry("event.action", "mdm/get-countries"),
+            Map.entry("event.outcome", "failure"),
+            Map.entry("event.duration", 4_000_000L));
     assertThrowable(line, "java.io.IOException", "connection refused");
   }
 
