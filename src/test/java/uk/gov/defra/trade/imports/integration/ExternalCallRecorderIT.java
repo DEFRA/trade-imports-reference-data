@@ -56,7 +56,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   private MeterRegistry meterRegistry;
 
   @BeforeEach
-  void stubAnAlwaysExpiredTokenAndClearCaches() {
+  void stubMdmAndAnAlwaysExpiredTokenAndClearCaches() {
     cacheManager.getCache(CacheConfig.MDM_COUNTRIES_CACHE).clear();
     cacheManager.getCache(CacheConfig.MDM_POE_CACHE).clear();
     stubMdmCountriesResponse();
