@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import uk.gov.defra.trade.imports.client.MdmProductPage;
 import uk.gov.defra.trade.imports.client.MdmService;
 import uk.gov.defra.trade.imports.client.MdmSpecies;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @Service
@@ -33,8 +35,14 @@ public class SpeciesCheckService {
         .filter(line -> !isListed(line, latinNamesByCode))
         .toList();
     if (!unlisted.isEmpty()) {
-      log.warn("Species check found {} lines MDM does not list under their code: {}",
-          unlisted.size(), unlisted);
+      LogFields.withTenantMessage(
+              log.atWarn(),
+              NamedValuesText.of(
+                  "unlistedCount",
+                  unlisted.size(),
+                  "unlisted",
+                  unlisted.stream().map(line -> line.code() + " " + line.latinName()).toList()))
+          .log("Species check found lines MDM does not list under their code");
     }
     return SpeciesCheckResponse.builder().unlisted(unlisted).build();
   }

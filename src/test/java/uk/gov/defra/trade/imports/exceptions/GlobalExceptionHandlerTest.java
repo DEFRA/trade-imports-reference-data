@@ -3,7 +3,13 @@ package uk.gov.defra.trade.imports.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.asWrittenByEcsEncoder;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import jakarta.validation.ConstraintViolationException;
 import java.lang.reflect.Method;
 import java.net.URI;
@@ -15,11 +21,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 class GlobalExceptionHandlerTest {
 
@@ -39,7 +49,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleValidationException_shouldReturnBadRequestWithFieldErrors() {
         String traceId = "test-trace-123";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
 
         MethodArgumentNotValidException exception = createValidationException(
             new FieldError("notification", "origin", "must not be null"),
@@ -82,7 +92,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleNotFoundException_shouldReturnNotFound() {
         String traceId = "test-trace-456";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
 
         ProblemDetail problemDetail = exceptionHandler.handleNotFoundException(exception);
@@ -113,7 +123,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleConflictException_shouldReturnConflict() {
         String traceId = "test-trace-789";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         ConflictException exception = new ConflictException("Notification with reference DRAFT.IMP.2026.001 already exists");
 
         ProblemDetail problemDetail = exceptionHandler.handleConflictException(exception);
@@ -144,7 +154,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleException_shouldReturnInternalServerError_forRuntimeException() {
         String traceId = "test-trace-999";
-        MDC.put("trace.id", traceId);
+        MDC.put(TRACE_ID, traceId);
         RuntimeException exception = new RuntimeException("Unexpected database error");
 
         ProblemDetail problemDetail = exceptionHandler.handleException(exception);
@@ -194,7 +204,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleBadRequestException_shouldReturnBadRequest() {
-        MDC.put("trace.id", "test-trace-400");
+        MDC.put(TRACE_ID, "test-trace-400");
         ConstraintViolationException exception =
             new ConstraintViolationException("size: must be less than or equal to 100", Set.of());
 
@@ -209,8 +219,63 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handleBadRequestException_shouldLogTheStandInWithoutTheParserMessage_whenTheBodyIsUnreadable() {
+        HttpMessageNotReadableException exception = new HttpMessageNotReadableException(
+            "JSON parse error: Unrecognized token 'Alice'", (HttpInputMessage) null);
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleBadRequestException(exception));
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Bad request",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + HttpMessageNotReadableException.class.getName());
+        assertThat(line.getThrowableProxy().getCause()).isNull();
+    }
+
+    @Test
+    void handleBadRequestException_shouldLogTheStandInAndNoValue_whenARequestParameterHasTheWrongType() {
+        MethodArgumentTypeMismatchException exception = typeMismatchException("rejected-token-value");
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            loggedBy(GlobalExceptionHandler.class,
+                () -> exceptionHandler.handleBadRequestException(exception)),
+            Level.WARN,
+            "Bad request",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentTypeMismatchException.class.getName());
+
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-token-value");
+    }
+
+    @Test
+    void handleValidationException_shouldLogTheStandInAndNoRejectedValue() {
+        MethodArgumentNotValidException exception = createValidationException(
+            new FieldError(
+                "notification", "origin", "rejected-origin-value", false, null, null, "must not be null"));
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            loggedBy(GlobalExceptionHandler.class,
+                () -> exceptionHandler.handleValidationException(exception)),
+            Level.WARN,
+            "Validation error",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentNotValidException.class.getName());
+
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
+    }
+
+    @Test
     void handleMdmUnavailable_shouldReturnServiceUnavailable() {
-        MDC.put("trace.id", "test-trace-503");
+        MDC.put(TRACE_ID, "test-trace-503");
         MdmUnavailableException exception =
             new MdmUnavailableException("MDM returned no body for commodities request for [0102]");
 
@@ -227,7 +292,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleTokenEndpointUnavailable_shouldReturnServiceUnavailable() {
-        MDC.put("trace.id", "test-trace-token-503");
+        MDC.put(TRACE_ID, "test-trace-token-503");
         TokenEndpointUnavailableException exception =
             new TokenEndpointUnavailableException(
                 "Token endpoint unavailable", new RuntimeException("503"));
@@ -239,6 +304,16 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getDetail())
             .isEqualTo("Reference data is unavailable. Please try again later.");
         assertThat(problemDetail.getProperties()).containsEntry("traceId", "test-trace-token-503");
+    }
+
+    private MethodArgumentTypeMismatchException typeMismatchException(String value) {
+        try {
+            MethodParameter methodParameter = new MethodParameter(this.getClass().getDeclaredMethod("setUp"), -1);
+            return new MethodArgumentTypeMismatchException(
+                value, Long.class, "concurrencyToken", methodParameter, new NumberFormatException(value));
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException("Failed to create test MethodParameter", e);
+        }
     }
 
     private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {

@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.configuration;
 
-import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -45,7 +44,7 @@ public class AwsConfig {
                 .build();
             GetWebIdentityTokenResponse response = stsClient.getWebIdentityToken(request);
 
-            log.info("STS WebIdentityToken issued at: {}", LocalDateTime.now());
+            log.info("STS WebIdentityToken issued");
 
             return response.webIdentityToken();
         } catch (StsException ex) {

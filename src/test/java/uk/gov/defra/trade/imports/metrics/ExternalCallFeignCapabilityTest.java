@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failureLineFields;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failureValuesRecorded;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failedCalls;
@@ -94,7 +95,7 @@ class ExternalCallFeignCapabilityTest {
   }
 
   @Test
-  void enrich_shouldRecordAFailureAndRethrowIt_whenTheCallThrowsARuntimeException() {
+  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrowsARuntimeException() {
     IllegalStateException decoderError = new IllegalStateException("could not decode");
     Client enriched =
         enriched(
@@ -113,11 +114,12 @@ class ExternalCallFeignCapabilityTest {
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
     assertThat(keyValues(lines.getFirst()))
-        .containsEntry("error.type", "java.lang.IllegalStateException");
+        .containsAllEntriesOf(failureLineFields("mdm/get-countries", decoderError));
+    assertThat(lines.getFirst().getThrowableProxy()).isNull();
   }
 
   @Test
-  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrows() {
+  void enrich_shouldRecordAFailureWithTheCauseAndRethrowIt_whenTheCallThrowsAnIOException() {
     IOException refused = new IOException("connection refused");
     Client enriched =
         enriched(
@@ -136,8 +138,8 @@ class ExternalCallFeignCapabilityTest {
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
     assertThat(keyValues(lines.getFirst()))
-        .containsEntry("error.type", "java.io.IOException")
-        .containsEntry("error.message", "connection refused");
+        .containsAllEntriesOf(failureLineFields("mdm/get-countries", refused));
+    assertThat(lines.getFirst().getThrowableProxy()).isNull();
   }
 
   @Test

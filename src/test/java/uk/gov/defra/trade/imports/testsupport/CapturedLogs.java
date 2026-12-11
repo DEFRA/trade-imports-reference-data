@@ -1,24 +1,41 @@
 package uk.gov.defra.trade.imports.testsupport;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.AppenderBase;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.KeyValuePair;
+import uk.gov.defra.trade.imports.logging.EcsEventEncoder;
 
 public final class CapturedLogs {
 
+  private static final ObjectMapper JSON = new ObjectMapper();
+
   private CapturedLogs() {}
+
+  @FunctionalInterface
+  public interface ThrowingRunnable {
+    void run() throws Exception;
+  }
 
   /**
    * Runs the action and returns every event the owner's logger wrote meanwhile, from any thread,
    * with the MDC as it was when each event was logged.
    */
-  public static List<ILoggingEvent> loggedBy(Class<?> loggerOwner, Runnable action) {
+  public static List<ILoggingEvent> loggedBy(Class<?> loggerOwner, ThrowingRunnable action) {
     Logger logger = (Logger) LoggerFactory.getLogger(loggerOwner);
     List<ILoggingEvent> events = new CopyOnWriteArrayList<>();
     AppenderBase<ILoggingEvent> appender =
@@ -33,11 +50,68 @@ public final class CapturedLogs {
     logger.addAppender(appender);
     try {
       action.run();
+    } catch (RuntimeException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
     } finally {
       logger.detachAppender(appender);
       appender.stop();
     }
     return events;
+  }
+
+  public static ILoggingEvent assertOneLineWithFields(
+      List<ILoggingEvent> events, Level level, String formattedMessage, Map<String, Object> fields) {
+    ILoggingEvent event = assertOneLine(events, level, formattedMessage);
+    assertThat(keyValues(event)).isEqualTo(fields);
+    assertThat(event.getThrowableProxy()).isNull();
+    return event;
+  }
+
+  public static ILoggingEvent assertOneLineWithFieldsAndCause(
+      List<ILoggingEvent> events,
+      Level level,
+      String formattedMessage,
+      Map<String, Object> fields,
+      Class<? extends Throwable> causeType,
+      String causeMessage) {
+    ILoggingEvent event = assertOneLine(events, level, formattedMessage);
+    assertThat(keyValues(event)).isEqualTo(fields);
+    assertCause(event, causeType, causeMessage);
+    return event;
+  }
+
+  public static ILoggingEvent assertOneLine(
+      List<ILoggingEvent> events, Level level, String formattedMessage) {
+    assertThat(events).hasSize(1);
+    ILoggingEvent event = events.getFirst();
+    assertThat(event.getLevel()).isEqualTo(level);
+    assertThat(event.getFormattedMessage()).isEqualTo(formattedMessage);
+    return event;
+  }
+
+  public record LoggedLine(String message, String tenantMessage) {}
+
+  public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
+    return events.stream().map(CapturedLogs::loggedLine).toList();
+  }
+
+  public static void assertCause(
+      ILoggingEvent event, Class<? extends Throwable> type, String message) {
+    IThrowableProxy cause = event.getThrowableProxy();
+    assertThat(cause).isNotNull();
+    assertThat(cause.getClassName()).isEqualTo(type.getName());
+    assertThat(cause.getMessage()).isEqualTo(message);
+  }
+
+  private static LoggedLine loggedLine(ILoggingEvent event) {
+    return new LoggedLine(
+        event.getFormattedMessage(), textOf(keyValues(event).get("tenant.message")));
+  }
+
+  private static String textOf(Object value) {
+    return value == null ? null : value.toString();
   }
 
   public static Map<String, Object> keyValues(ILoggingEvent event) {
@@ -47,5 +121,19 @@ public final class CapturedLogs {
       pairs.forEach(pair -> keyValues.put(pair.key, pair.value));
     }
     return keyValues;
+  }
+
+  public static JsonNode asWrittenByEcsEncoder(ILoggingEvent event) {
+    EcsEventEncoder encoder = new EcsEventEncoder();
+    encoder.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
+    encoder.setServiceName("trade-imports-reference-data");
+    encoder.start();
+    try {
+      return JSON.readTree(encoder.encode(event));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    } finally {
+      encoder.stop();
+    }
   }
 }

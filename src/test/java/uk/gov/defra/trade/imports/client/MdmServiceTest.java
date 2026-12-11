@@ -8,8 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
-import ch.qos.logback.classic.spi.ILoggingEvent;
 import feign.Request;
 import feign.RetryableException;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import uk.gov.defra.trade.imports.client.MdmProductSearchResult.ResultType;
 import uk.gov.defra.trade.imports.configuration.MdmConfiguration;
 import uk.gov.defra.trade.imports.exceptions.MdmUnavailableException;
+import uk.gov.defra.trade.imports.testsupport.CapturedLogs.LoggedLine;
 
 @ExtendWith(MockitoExtension.class)
 class MdmServiceTest {
@@ -209,8 +210,11 @@ class MdmServiceTest {
 
     var events = loggedBy(MdmService.class, () -> mdmService.searchProducts("cattle", 0, 100));
 
-    assertThat(events).extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("MDM trace id for product search request for cattle is trace-abc-123");
+    assertThat(loggedLinesOf(events))
+        .containsExactly(
+            new LoggedLine(
+                "MDM trace id returned",
+                "requestName product search, requestedFor cattle, mdmTraceId trace-abc-123"));
   }
 
   @Test
@@ -221,8 +225,10 @@ class MdmServiceTest {
     var events =
         loggedBy(MdmService.class, () -> mdmService.getCommoditySpecies("0102", 0, 100));
 
-    assertThat(events).extracting(ILoggingEvent::getFormattedMessage)
-        .containsExactly("No MDM trace id returned for commodity species request for 0102");
+    assertThat(loggedLinesOf(events))
+        .containsExactly(
+            new LoggedLine(
+                "No MDM trace id returned", "requestName commodity species, requestedFor 0102"));
   }
 
   @Test

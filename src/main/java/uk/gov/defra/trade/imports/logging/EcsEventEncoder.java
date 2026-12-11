@@ -1,57 +1,204 @@
 package uk.gov.defra.trade.imports.logging;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import co.elastic.logging.EcsJsonSerializer;
 import co.elastic.logging.JsonUtils;
 import co.elastic.logging.logback.EcsEncoder;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.event.KeyValuePair;
 
 /**
- * The ECS encoder, plus a nested {@code event} object built from the line's {@code event.*}
- * key-value pairs.
+ * The ECS encoder, writing the fields CDP keeps in the nested form CDP keeps them in.
  *
- * <p>CDP keeps {@code event.*} fields only when they are nested, as in {@code
- * "event":{"duration":203000000}}, and drops flat dotted keys such as {@code "event.duration"}
- * without an error. The parent encoder writes MDC entries as flat keys and ignores key-value pairs,
- * so a line that needs {@code event.*} fields sets them as key-value pairs and this encoder nests
- * them. A {@link Number} value is written as a JSON number, which CDP needs for {@code
- * event.duration}; a non-finite one, which JSON cannot hold, is written as a string. A line with no {@code event.*} key-value pairs is written exactly as the parent
- * writes it.
+ * <p>Written nested, one object for each dot in the key, with keys that share a first segment
+ * sharing one object ({@code http.response.status_code} is written as
+ * {@code "http":{"response":{"status_code":200}}}): every MDC entry and key-value pair whose key
+ * starts with {@code event.}, {@code tenant.}, {@code user.}, {@code http.}, {@code url.} or
+ * {@code trace.}; the {@code error.code} key-value pair; the service name as
+ * {@code event.dataset}; and the logger and thread names as {@code log.logger} and
+ * {@code process.thread.name}. Nothing is written both flat and nested.
+ *
+ * <p>Written flat: {@code log.level}, {@code error.type}, {@code error.message},
+ * {@code error.stack_trace} and any MDC entry with another prefix. A line whose throwable is an
+ * {@link ExceptionWithoutInput} carries the class it stands in for as its {@code error.type}.
+ *
+ * <p>A field is not written, and the encoder only reports a warning to its status manager, when
+ * a key-value pair's key has none of the nested prefixes and is not an {@code error.} key; when
+ * an {@code error.} key-value pair is on a line that carries a throwable; when a key collides
+ * with a field already on the line, as {@code event.reason} does with {@code event.reason.code};
+ * or when a caller sets {@code event.dataset}.
+ *
+ * <p>A {@link Number} value is written as a JSON number, and a non-finite one as a string. MDC
+ * values are strings, so a field CDP types as a number is a key-value pair.
  */
 public class EcsEventEncoder extends EcsEncoder {
 
-  private static final String EVENT_PREFIX = "event.";
+  private static final Set<String> NESTED_PREFIXES =
+      Set.of("event.", "tenant.", "user.", "http.", "url.", "trace.");
+  private static final String ERROR_PREFIX = "error.";
+  private static final String ERROR_CODE = "error.code";
+  private static final String DATASET_KEY = "event.dataset";
+  private static final String LOGGER_KEY = "log.logger";
+  private static final String THREAD_KEY = "process.thread.name";
+
+  private String serviceName;
 
   @Override
-  protected void addCustomFields(ILoggingEvent event, StringBuilder builder) {
-    super.addCustomFields(event, builder);
-    List<KeyValuePair> eventFields = eventFields(event);
-    if (eventFields.isEmpty()) {
-      return;
-    }
-    builder.append("\"event\":{");
-    for (KeyValuePair field : eventFields) {
-      builder.append('"');
-      JsonUtils.quoteAsString(field.key.substring(EVENT_PREFIX.length()), builder);
-      builder.append("\":");
-      appendValue(field.value, builder);
-      builder.append(',');
-    }
-    // The parent's serializers each end with a comma, and it removes only the last one.
-    builder.setLength(builder.length() - 1);
-    builder.append("},");
+  public void setServiceName(String serviceName) {
+    this.serviceName = serviceName;
+    super.setServiceName(serviceName);
   }
 
-  private static List<KeyValuePair> eventFields(ILoggingEvent event) {
-    List<KeyValuePair> pairs = event.getKeyValuePairs();
-    if (pairs == null) {
-      return List.of();
+  @Override
+  public void start() {
+    super.start();
+    setEventDataset(null);
+  }
+
+  @Override
+  public byte[] encode(ILoggingEvent event) {
+    MdcEntries mdc = MdcEntries.splitting(event.getMDCPropertyMap());
+    return super.encode(new EventWithOnlyFlatFields(event, mdc.nested(), mdc.flat()));
+  }
+
+  @Override
+  protected void addCustomFields(ILoggingEvent encoded, StringBuilder builder) {
+    EventWithOnlyFlatFields view = (EventWithOnlyFlatFields) encoded;
+    ILoggingEvent event = view.original();
+    Map<String, Object> nested = new LinkedHashMap<>();
+    nestDataset(nested);
+    nestMdcEntries(view.nestedMdc(), nested);
+    nestLoggerAndThread(event, nested);
+    writeKeyValuePairs(event, nested, builder);
+    nested.forEach((key, value) -> appendObjectField(key, value, builder));
+    view.standIn().ifPresent(standIn -> appendStandInErrorFields(standIn, builder));
+  }
+
+  private void nestDataset(Map<String, Object> nested) {
+    if (serviceName != null) {
+      putNestedUnlessItCollides(DATASET_KEY, serviceName, nested);
     }
-    return pairs.stream().filter(pair -> pair.key.startsWith(EVENT_PREFIX)).toList();
+  }
+
+  private void nestMdcEntries(Map<String, String> entries, Map<String, Object> nested) {
+    entries.forEach((key, value) -> nestCallerField(key, value, nested));
+  }
+
+  private void nestLoggerAndThread(ILoggingEvent event, Map<String, Object> nested) {
+    if (event.getLoggerName() != null) {
+      putNestedUnlessItCollides(LOGGER_KEY, event.getLoggerName(), nested);
+    }
+    if (event.getThreadName() != null) {
+      putNestedUnlessItCollides(THREAD_KEY, event.getThreadName(), nested);
+    }
+  }
+
+  private void writeKeyValuePairs(
+      ILoggingEvent event, Map<String, Object> nested, StringBuilder builder) {
+    boolean throwableWritesTheErrorFields = event.getThrowableProxy() != null;
+    for (KeyValuePair pair : keyValuePairsOf(event)) {
+      if (isNested(pair.key)) {
+        nestCallerField(pair.key, pair.value, nested);
+      } else if (pair.key.startsWith(ERROR_PREFIX)) {
+        if (!throwableWritesTheErrorFields) {
+          appendField(pair.key, pair.value, builder);
+        }
+      } else {
+        addFieldNotWrittenWarning(pair.key, "its key has no prefix CDP keeps");
+      }
+    }
+  }
+
+  private void nestCallerField(String key, Object value, Map<String, Object> nested) {
+    if (DATASET_KEY.equals(key)) {
+      addFieldNotWrittenWarning(key, "it is reserved");
+      return;
+    }
+    putNestedUnlessItCollides(key, value, nested);
+  }
+
+  private static boolean isNested(String key) {
+    return ERROR_CODE.equals(key) || NESTED_PREFIXES.stream().anyMatch(key::startsWith);
+  }
+
+  @SuppressWarnings("unchecked")
+  private void putNestedUnlessItCollides(String key, Object value, Map<String, Object> root) {
+    String[] segments = key.split("\\.");
+    Map<String, Object> level = root;
+    for (int i = 0; i < segments.length - 1; i++) {
+      Object child = level.get(segments[i]);
+      if (child == null) {
+        child = new LinkedHashMap<String, Object>();
+        level.put(segments[i], child);
+      }
+      if (!(child instanceof Map)) {
+        addFieldNotWrittenWarning(key, segments[i] + " holds a value");
+        return;
+      }
+      level = (Map<String, Object>) child;
+    }
+    String last = segments[segments.length - 1];
+    if (level.get(last) instanceof Map) {
+      addFieldNotWrittenWarning(key, "it holds an object");
+      return;
+    }
+    level.put(last, value == null ? NullValue.INSTANCE : value);
+  }
+
+  private void addFieldNotWrittenWarning(String key, String reason) {
+    addWarn("Field " + key + " is not written: " + reason);
+  }
+
+  private static void appendStandInErrorFields(
+      ExceptionWithoutInput standIn, StringBuilder builder) {
+    StringWriter stackTrace = new StringWriter();
+    standIn.printStackTrace(new PrintWriter(stackTrace));
+    EcsJsonSerializer.serializeException(
+        builder, standIn.originalType(), standIn.getMessage(), stackTrace.getBuffer(), false);
+    builder.append(',');
+  }
+
+  private static void appendObjectField(String key, Object value, StringBuilder builder) {
+    builder.append('"');
+    JsonUtils.quoteAsString(key, builder);
+    builder.append("\":");
+    appendObjectValue(value, builder);
+    builder.append(',');
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void appendObjectValue(Object value, StringBuilder builder) {
+    if (value instanceof Map<?, ?> map) {
+      builder.append('{');
+      ((Map<String, Object>) map)
+          .forEach((key, child) -> appendObjectField(key, child, builder));
+      builder.setLength(builder.length() - 1);
+      builder.append('}');
+    } else {
+      appendValue(value, builder);
+    }
+  }
+
+  private static void appendField(String key, Object value, StringBuilder builder) {
+    builder.append('"');
+    JsonUtils.quoteAsString(key, builder);
+    builder.append("\":");
+    appendValue(value, builder);
+    builder.append(',');
+  }
+
+  private static List<KeyValuePair> keyValuePairsOf(ILoggingEvent event) {
+    List<KeyValuePair> pairs = event.getKeyValuePairs();
+    return pairs == null ? List.of() : pairs;
   }
 
   private static void appendValue(Object value, StringBuilder builder) {
-    if (value == null) {
+    if (value == null || value == NullValue.INSTANCE) {
       builder.append("null");
     } else if (value instanceof Number number && isFinite(number)) {
       builder.append(number);
@@ -62,12 +209,25 @@ public class EcsEventEncoder extends EcsEncoder {
     }
   }
 
-  // JSON has no NaN or Infinity, so a bare one would make the whole line unparseable.
   private static boolean isFinite(Number number) {
     return switch (number) {
       case Double d -> Double.isFinite(d);
       case Float f -> Float.isFinite(f);
       default -> true;
     };
+  }
+
+  private record MdcEntries(Map<String, String> nested, Map<String, String> flat) {
+
+    private static MdcEntries splitting(Map<String, String> entries) {
+      Map<String, String> nested = new LinkedHashMap<>();
+      Map<String, String> flat = new LinkedHashMap<>();
+      entries.forEach((key, value) -> (isNested(key) ? nested : flat).put(key, value));
+      return new MdcEntries(nested, flat);
+    }
+  }
+
+  private enum NullValue {
+    INSTANCE
   }
 }
