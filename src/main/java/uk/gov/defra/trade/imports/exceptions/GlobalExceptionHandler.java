@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ProblemDetail handleValidationException(MethodArgumentNotValidException ex) {
-    log.warn("Validation error", ex);
+    log.warn("Validation error", ExceptionWithoutInput.standingInFor(ex));
 
     ProblemDetail problemDetail = problemDetail(
         HttpStatus.BAD_REQUEST,
@@ -54,6 +54,7 @@ public class GlobalExceptionHandler {
   public ProblemDetail handleBadRequestException(Exception ex) {
     Throwable loggedCause =
         ex instanceof HttpMessageNotReadableException
+                || ex instanceof MethodArgumentTypeMismatchException
             ? ExceptionWithoutInput.standingInFor(ex)
             : ex;
     log.warn("Bad request", loggedCause);

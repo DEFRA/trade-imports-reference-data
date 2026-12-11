@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertCause;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.asWrittenByEcsEncoder;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
@@ -27,6 +28,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 class GlobalExceptionHandlerTest {
@@ -224,14 +226,51 @@ class GlobalExceptionHandlerTest {
         List<ILoggingEvent> lines = loggedBy(
             GlobalExceptionHandler.class, () -> exceptionHandler.handleBadRequestException(exception));
 
-        assertThat(lines).singleElement().satisfies(event -> {
-            assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).isEqualTo("Bad request");
-            assertCause(event, ExceptionWithoutInput.class,
-                "Exception whose message can quote its input: "
-                    + HttpMessageNotReadableException.class.getName());
-            assertThat(event.getThrowableProxy().getCause()).isNull();
-        });
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Bad request",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + HttpMessageNotReadableException.class.getName());
+        assertThat(line.getThrowableProxy().getCause()).isNull();
+    }
+
+    @Test
+    void handleBadRequestException_shouldLogTheStandInAndNoValue_whenARequestParameterHasTheWrongType() {
+        MethodArgumentTypeMismatchException exception = typeMismatchException("rejected-token-value");
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            loggedBy(GlobalExceptionHandler.class,
+                () -> exceptionHandler.handleBadRequestException(exception)),
+            Level.WARN,
+            "Bad request",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentTypeMismatchException.class.getName());
+
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-token-value");
+    }
+
+    @Test
+    void handleValidationException_shouldLogTheStandInAndNoRejectedValue() {
+        MethodArgumentNotValidException exception = createValidationException(
+            new FieldError(
+                "notification", "origin", "rejected-origin-value", false, null, null, "must not be null"));
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            loggedBy(GlobalExceptionHandler.class,
+                () -> exceptionHandler.handleValidationException(exception)),
+            Level.WARN,
+            "Validation error",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentNotValidException.class.getName());
+
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
     }
 
     @Test
@@ -265,6 +304,16 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getDetail())
             .isEqualTo("Reference data is unavailable. Please try again later.");
         assertThat(problemDetail.getProperties()).containsEntry("traceId", "test-trace-token-503");
+    }
+
+    private MethodArgumentTypeMismatchException typeMismatchException(String value) {
+        try {
+            MethodParameter methodParameter = new MethodParameter(this.getClass().getDeclaredMethod("setUp"), -1);
+            return new MethodArgumentTypeMismatchException(
+                value, Long.class, "concurrencyToken", methodParameter, new NumberFormatException(value));
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException("Failed to create test MethodParameter", e);
+        }
     }
 
     private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {
