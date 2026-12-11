@@ -50,7 +50,8 @@ public class ExternalCallRecorder {
    */
   public void recordFailure(ExternalCall call, Duration elapsed, Throwable cause) {
     recordMeters(call, elapsed, 1);
-    callLine(Level.WARN, call, "failure", elapsed).setCause(cause).log(EXTERNAL_CALL_FAILED);
+    withErrorFieldsOf(callLine(Level.WARN, call, "failure", elapsed), cause)
+        .log(EXTERNAL_CALL_FAILED);
   }
 
   /**
@@ -94,6 +95,15 @@ public class ExternalCallRecorder {
   }
 
   private static String actionOf(ExternalCall call) {
+  private static LoggingEventBuilder withErrorFieldsOf(
+      LoggingEventBuilder line, Throwable cause) {
+    line.addKeyValue(LogFields.ERROR_TYPE, cause.getClass().getName());
+    if (cause.getMessage() != null) {
+      line.addKeyValue(LogFields.ERROR_MESSAGE, cause.getMessage());
+    }
+    return line;
+  }
+
     return call.dependency() + "/" + call.operation();
   }
 }
