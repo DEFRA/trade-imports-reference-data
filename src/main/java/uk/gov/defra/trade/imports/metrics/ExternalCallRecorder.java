@@ -26,7 +26,7 @@ import static uk.gov.defra.trade.imports.logging.LogFields.HTTP_RESPONSE_STATUS_
 @RequiredArgsConstructor
 public class ExternalCallRecorder {
 
-  private static final String EXTERNAL_CALL_COMPLETED = "External call completed";
+  private static final String EXTERNAL_CALL_FAILED = "External call failed";
 
   private final MeterRegistry meterRegistry;
 
@@ -38,7 +38,7 @@ public class ExternalCallRecorder {
    */
   public void recordSuccess(ExternalCall call, Duration elapsed) {
     recordMeters(call, elapsed, 0);
-    callLine(Level.INFO, call, "success", elapsed).log(EXTERNAL_CALL_COMPLETED);
+    callLine(Level.INFO, call, "success", elapsed).log("External call succeeded");
   }
 
   /**
@@ -50,7 +50,7 @@ public class ExternalCallRecorder {
    */
   public void recordFailure(ExternalCall call, Duration elapsed, Throwable cause) {
     recordMeters(call, elapsed, 1);
-    callLine(Level.WARN, call, "failure", elapsed).setCause(cause).log(EXTERNAL_CALL_COMPLETED);
+    callLine(Level.WARN, call, "failure", elapsed).setCause(cause).log(EXTERNAL_CALL_FAILED);
   }
 
   /**
@@ -64,7 +64,7 @@ public class ExternalCallRecorder {
     recordMeters(call, elapsed, 1);
     callLine(Level.WARN, call, "failure", elapsed)
         .addKeyValue(HTTP_RESPONSE_STATUS_CODE, status)
-        .log(EXTERNAL_CALL_COMPLETED);
+        .log(EXTERNAL_CALL_FAILED);
   }
 
   private void recordMeters(ExternalCall call, Duration elapsed, int failure) {

@@ -60,7 +60,7 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.INFO);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call completed");
+        .isEqualTo("External call succeeded");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "mdm/get-countries")
@@ -82,7 +82,7 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.WARN);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call completed");
+        .isEqualTo("External call failed");
     assertThat(keyValues(line))
         .containsExactly(
             Map.entry("event.category", "external-call"),
@@ -103,7 +103,7 @@ class ExternalCallRecorderTest {
     ILoggingEvent line = lines.getFirst();
     assertThat(line.getLevel()).isEqualTo(Level.WARN);
     assertThat(line.getFormattedMessage())
-        .isEqualTo("External call completed");
+        .isEqualTo("External call failed");
     assertThat(keyValues(line))
         .containsEntry("event.outcome", "failure")
         .containsEntry("http.response.status_code", 503)

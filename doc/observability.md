@@ -13,7 +13,7 @@ Every call to MDM or the trade-token endpoint is recorded by `ExternalCallRecord
 - `external.call.duration`: a timer of how long the call took, published in milliseconds
 - `external.call.failure`: a distribution summary of 1 for a failed call (an exception, or an HTTP status of 400 or more) and 0 for a successful one, so its average is the failure rate
 
-Each call is also logged, because EMF documents go to CloudWatch and cannot be searched in OpenSearch. A failed call's line carries the exception, which the encoder writes as `error.type`, `error.message` and `error.stack_trace`, or the dependency's `http.response.status_code`. The message is fixed text, "External call completed".
+Each call is also logged, because EMF documents go to CloudWatch and cannot be searched in OpenSearch. A failed call's line carries the exception, which the encoder writes as `error.type`, `error.message` and `error.stack_trace`, or the dependency's `http.response.status_code`. The message is fixed text, "External call succeeded" or "External call failed".
 
 The volumetrics interface id (`Interface`, `SYN-19`) the old EMF documents carried is no longer recorded (EUDPA-674, decision D2). A Micrometer meter has no free-form EMF property, and as a tag it would become a CloudWatch dimension.
 
