@@ -2,7 +2,7 @@ package uk.gov.defra.trade.imports.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertThrowable;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
@@ -113,7 +113,7 @@ class ExternalCallFeignCapabilityTest {
 
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
-    assertThrowable(lines.getFirst(), "java.lang.IllegalStateException", "could not decode");
+    assertCause(lines.getFirst(), IllegalStateException.class, "could not decode");
   }
 
   @Test
@@ -135,7 +135,7 @@ class ExternalCallFeignCapabilityTest {
 
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
-    assertThrowable(lines.getFirst(), "java.io.IOException", "connection refused");
+    assertCause(lines.getFirst(), IOException.class, "connection refused");
   }
 
   @Test

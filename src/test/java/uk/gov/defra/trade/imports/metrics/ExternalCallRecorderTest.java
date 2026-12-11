@@ -3,7 +3,7 @@ package uk.gov.defra.trade.imports.metrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.MDM_GET_COUNTRIES;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.TRADE_TOKEN;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertThrowable;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
@@ -89,7 +89,7 @@ class ExternalCallRecorderTest {
             Map.entry("event.action", "mdm/get-countries"),
             Map.entry("event.outcome", "failure"),
             Map.entry("event.duration", 4_000_000L));
-    assertThrowable(line, "java.io.IOException", "connection refused");
+    assertCause(line, IOException.class, "connection refused");
   }
 
   @Test

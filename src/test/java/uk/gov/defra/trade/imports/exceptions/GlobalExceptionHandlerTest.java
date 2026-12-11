@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
@@ -226,10 +227,8 @@ class GlobalExceptionHandlerTest {
         assertThat(lines).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage()).isEqualTo("Bad request");
-            assertThat(event.getThrowableProxy().getClassName())
-                .isEqualTo(ExceptionWithoutInput.class.getName());
-            assertThat(event.getThrowableProxy().getMessage())
-                .isEqualTo("Exception whose message can quote its input: "
+            assertCause(event, ExceptionWithoutInput.class,
+                "Exception whose message can quote its input: "
                     + HttpMessageNotReadableException.class.getName());
             assertThat(event.getThrowableProxy().getCause()).isNull();
         });
