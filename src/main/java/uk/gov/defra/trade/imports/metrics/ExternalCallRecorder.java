@@ -18,8 +18,9 @@ import static uk.gov.defra.trade.imports.logging.LogFields.HTTP_RESPONSE_STATUS_
  * Records each call to a dependency as the timer {@code external.call.duration} and the
  * distribution summary {@code external.call.failure} (1 for a failure, 0 for a success), both
  * tagged {@code dependency} and {@code operation}, and logs it with the ECS {@code event.*} fields.
- * A call that threw logs the throwable; a call the dependency answered with an error status logs
- * {@code http.response.status_code}.
+ * A call that threw logs the class and message of what it threw as {@code error.type} and {@code
+ * error.message}; a call the dependency answered with an error status logs {@code
+ * http.response.status_code}.
  */
 @Slf4j
 @Component
@@ -94,7 +95,6 @@ public class ExternalCallRecorder {
         .addKeyValue(LogFields.EVENT_DURATION, elapsed.toNanos());
   }
 
-  private static String actionOf(ExternalCall call) {
   private static LoggingEventBuilder withErrorFieldsOf(
       LoggingEventBuilder line, Throwable cause) {
     line.addKeyValue(LogFields.ERROR_TYPE, cause.getClass().getName());
@@ -104,6 +104,7 @@ public class ExternalCallRecorder {
     return line;
   }
 
+  private static String actionOf(ExternalCall call) {
     return call.dependency() + "/" + call.operation();
   }
 }
