@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.configuration;
 
-import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -11,8 +10,6 @@ import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenRequest;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 import software.amazon.awssdk.services.sts.model.StsException;
 import uk.gov.defra.trade.imports.exceptions.TradeImportsReferenceDataException;
-import uk.gov.defra.trade.imports.logging.LogFields;
-import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @Configuration
@@ -47,9 +44,7 @@ public class AwsConfig {
                 .build();
             GetWebIdentityTokenResponse response = stsClient.getWebIdentityToken(request);
 
-            LogFields.withTenantMessage(
-                    log.atInfo(), NamedValuesText.of("issuedAt", LocalDateTime.now()))
-                .log("STS WebIdentityToken issued");
+            log.info("STS WebIdentityToken issued");
 
             return response.webIdentityToken();
         } catch (StsException ex) {

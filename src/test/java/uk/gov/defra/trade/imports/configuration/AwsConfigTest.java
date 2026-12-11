@@ -6,14 +6,14 @@ import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -25,7 +25,7 @@ import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 class AwsConfigTest {
 
   @Test
-  void getWebIdentityToken_whenStsIssuesAToken_returnsItAndLogsWhenItWasIssued() {
+  void getWebIdentityToken_whenStsIssuesAToken_returnsItAndLogsOneLineWithNoTenantMessage() {
     StsClient stsClient = mock(StsClient.class);
     when(stsClient.getWebIdentityToken(any(GetWebIdentityTokenRequest.class)))
         .thenReturn(GetWebIdentityTokenResponse.builder().webIdentityToken("token-1").build());
@@ -39,8 +39,7 @@ class AwsConfigTest {
       List<ILoggingEvent> events =
           loggedBy(AwsConfig.class, () -> tokens.add(awsConfig.getWebIdentityToken()));
 
-      ILoggingEvent event = assertOneLine(events, Level.INFO, "STS WebIdentityToken issued");
-      assertThat(keyValues(event).get("tenant.message").toString()).startsWith("issuedAt ");
+      assertOneLineWithFields(events, Level.INFO, "STS WebIdentityToken issued", Map.of());
     }
 
     assertThat(tokens).containsExactly("token-1");
