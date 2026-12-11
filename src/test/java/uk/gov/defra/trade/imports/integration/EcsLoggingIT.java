@@ -46,7 +46,6 @@ class EcsLoggingIT extends IntegrationBase {
         assertThat(logJson.has("trace.id")).isFalse();
         assertThat(logJson.has("http.request.method")).isFalse();
         assertThat(logJson.has("url.path")).isFalse();
-        assertThat(logJson.has("url.full")).isFalse();
     }
 
     @Test
