@@ -26,6 +26,7 @@
     <amazon.awssdk.version>2.60.0</amazon.awssdk.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
+    <sonar.coverage.exclusions>.github/**</sonar.coverage.exclusions>
     <testcontainers.version>2.0.5</testcontainers.version>
   </properties>
 
