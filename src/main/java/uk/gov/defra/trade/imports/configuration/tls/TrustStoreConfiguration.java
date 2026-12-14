@@ -36,8 +36,6 @@ import java.util.Arrays;
 @Slf4j
 public class TrustStoreConfiguration {
 
-    private static final String CUSTOM_CERTIFICATE_ALIAS = "TRUSTSTORE_CDP_ROOT_CA";
-
     private final CertificateLoader certificateLoader;
 
     public TrustStoreConfiguration(CertificateLoader certificateLoader) {
@@ -105,10 +103,11 @@ public class TrustStoreConfiguration {
         KeyStore customKeyStore = KeyStore.getInstance(KeyStore.getDefaultType());
         customKeyStore.load(null, null); // Initialize empty
 
-        customKeyStore.setCertificateEntry(CUSTOM_CERTIFICATE_ALIAS, cert);
+        String certificateAlias = "TRUSTSTORE_CDP_ROOT_CA";
+        customKeyStore.setCertificateEntry(certificateAlias, cert);
 
         LogFields.withTenantMessage(
-                log.atDebug(), NamedValuesText.of("alias", CUSTOM_CERTIFICATE_ALIAS))
+                log.atDebug(), NamedValuesText.of("alias", certificateAlias))
             .log("Added certificate to custom trust store");
         
         TrustManagerFactory customTmf = TrustManagerFactory.getInstance(
