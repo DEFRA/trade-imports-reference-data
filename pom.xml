@@ -23,7 +23,7 @@
     <maven.compiler.source>25</maven.compiler.source>
     <maven.compiler.target>25</maven.compiler.target>
     <jjwt.version>0.13.0</jjwt.version>
-    <amazon.awssdk.version>2.59.13</amazon.awssdk.version>
+    <amazon.awssdk.version>2.60.0</amazon.awssdk.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
     <testcontainers.version>2.0.5</testcontainers.version>
@@ -192,7 +192,7 @@
     <dependency>
       <groupId>org.mock-server</groupId>
       <artifactId>mockserver-client-java-no-dependencies</artifactId>
-      <version>9.4.0</version>
+      <version>9.4.1</version>
       <scope>test</scope>
     </dependency>
     <dependency>
