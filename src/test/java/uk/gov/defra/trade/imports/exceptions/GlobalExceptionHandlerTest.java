@@ -7,6 +7,7 @@ import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.asWrittenByEcsEncoder;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertLogsStandInFor;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
@@ -220,6 +221,23 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handleBadRequestException_shouldLogOneWarningWithAFixedMessageAndTheThrowable_whenAConstraintIsViolated() {
+        ConstraintViolationException exception =
+            new ConstraintViolationException("size: must be less than or equal to 100", Set.of());
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleBadRequestException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Bad request",
+            Map.of(),
+            ConstraintViolationException.class,
+            "size: must be less than or equal to 100");
+    }
+
+    @Test
     void handleBadRequestException_shouldLogTheStandInWithoutTheParserMessage_whenTheBodyIsUnreadable() {
         HttpMessageNotReadableException exception = new HttpMessageNotReadableException(
             "JSON parse error: Unrecognized token 'Alice'", (HttpInputMessage) null);
@@ -262,6 +280,90 @@ class GlobalExceptionHandlerTest {
         assertThat(keyValues(line)).isEmpty();
         assertLogsStandInFor(line, MethodArgumentNotValidException.class);
         assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
+    }
+
+    @Test
+    void handleNotFoundException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleNotFoundException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource not found",
+            Map.of(),
+            NotFoundException.class,
+            "Notification with id 12345 not found");
+    }
+
+    @Test
+    void handleConflictException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        ConflictException exception = new ConflictException("Notification already exists");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleConflictException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource conflict",
+            Map.of(),
+            ConflictException.class,
+            "Notification already exists");
+    }
+
+    @Test
+    void handleMdmUnavailable_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        MdmUnavailableException exception =
+            new MdmUnavailableException("MDM returned no body for commodities request for [0102]");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleMdmUnavailable(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "MDM unavailable",
+            Map.of(),
+            MdmUnavailableException.class,
+            "MDM returned no body for commodities request for [0102]");
+    }
+
+    @Test
+    void handleTokenEndpointUnavailable_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        TokenEndpointUnavailableException exception =
+            new TokenEndpointUnavailableException(
+                "Token endpoint unavailable", new RuntimeException("503"));
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class,
+            () -> exceptionHandler.handleTokenEndpointUnavailable(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Token endpoint unavailable",
+            Map.of(),
+            TokenEndpointUnavailableException.class,
+            "Token endpoint unavailable");
+    }
+
+    @Test
+    void handleException_shouldLogOneErrorWithAFixedMessageAndTheThrowable() {
+        RuntimeException exception = new RuntimeException("Unexpected database error");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.ERROR,
+            "Unexpected error",
+            Map.of(),
+            RuntimeException.class,
+            "Unexpected database error");
     }
 
     @Test
