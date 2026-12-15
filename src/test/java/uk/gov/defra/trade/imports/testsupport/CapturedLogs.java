@@ -62,6 +62,17 @@ public final class CapturedLogs {
     return events;
   }
 
+  public static List<ILoggingEvent> loggedBy(Class<?> loggerOwner, Level level, ThrowingRunnable action) {
+    Logger logger = (Logger) LoggerFactory.getLogger(loggerOwner);
+    Level configuredLevel = logger.getLevel();
+    logger.setLevel(level);
+    try {
+      return loggedBy(loggerOwner, action);
+    } finally {
+      logger.setLevel(configuredLevel);
+    }
+  }
+
   public static ILoggingEvent assertOneLineWithFields(
       List<ILoggingEvent> events, Level level, String formattedMessage, Map<String, Object> fields) {
     ILoggingEvent event = assertOneLine(events, level, formattedMessage);
