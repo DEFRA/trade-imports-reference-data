@@ -61,7 +61,10 @@ class EcsLoggingIT extends IntegrationBase {
         CapturedConsole console = consoleWhileWebLoggerAtDebug(
                 () -> mockMvc.perform(get("/actuator/info")).andExpect(status().isNotFound()));
 
-        assertThat(console.firstJsonLine(EcsLoggingIT::isRequestLine).has("trace")).isFalse();
+        assertThat(console.jsonLines())
+                .filteredOn(EcsLoggingIT::isRequestLine)
+                .isNotEmpty()
+                .noneMatch(line -> line.has("trace") || line.has("trace.id"));
     }
 
     @Nested
