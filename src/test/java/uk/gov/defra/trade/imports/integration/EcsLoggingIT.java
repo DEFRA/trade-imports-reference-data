@@ -31,7 +31,7 @@ class EcsLoggingIT extends IntegrationBase {
                 () -> mockMvc.perform(get("/actuator/info").header("x-cdp-request-id", "test-trace-123"))
                         .andExpect(status().isNotFound()));
 
-        JsonNode logJson = requestLogLine(console);
+        JsonNode logJson = console.firstJsonLine(EcsLoggingIT::isRequestLine);
 
         assertThat(logJson.has("@timestamp")).isTrue();
         assertThat(logJson.has("log.level")).isTrue();
@@ -61,7 +61,7 @@ class EcsLoggingIT extends IntegrationBase {
         CapturedConsole console = consoleWhileWebLoggerAtDebug(
                 () -> mockMvc.perform(get("/actuator/info")).andExpect(status().isNotFound()));
 
-        assertThat(requestLogLine(console).has("trace")).isFalse();
+        assertThat(console.firstJsonLine(EcsLoggingIT::isRequestLine).has("trace")).isFalse();
     }
 
     @Nested
@@ -106,11 +106,8 @@ class EcsLoggingIT extends IntegrationBase {
         return console;
     }
 
-    private static JsonNode requestLogLine(CapturedConsole console) {
-        return console.jsonLines().stream()
-                .filter(line -> line.path("url").has("path"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("No console line has url.path"));
+    private static boolean isRequestLine(JsonNode line) {
+        return line.path("url").has("path");
     }
 
     @FunctionalInterface
