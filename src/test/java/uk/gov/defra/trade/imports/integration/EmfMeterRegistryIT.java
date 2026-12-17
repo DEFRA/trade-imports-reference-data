@@ -89,13 +89,7 @@ class EmfMeterRegistryIT extends IntegrationBase {
 
   private static Optional<JsonNode> mdmCallDocument(CapturedConsole console) {
     List<JsonNode> emfDocuments =
-        console
-            .text()
-            .lines()
-            .filter(line -> line.startsWith("{"))
-            .map(EmfDocuments::parse)
-            .filter(EmfDocuments::isEmfDocument)
-            .toList();
+        console.jsonLines().stream().filter(EmfDocuments::isEmfDocument).toList();
     return documentsFor(emfDocuments, "external.call.duration").stream()
         .filter(document -> "mdm".equals(document.path("dependency").asText()))
         .findFirst();

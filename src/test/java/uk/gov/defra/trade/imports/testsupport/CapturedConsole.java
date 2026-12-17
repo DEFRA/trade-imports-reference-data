@@ -2,19 +2,14 @@ package uk.gov.defra.trade.imports.testsupport;
 
 import ch.qos.logback.classic.Level;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.PrintStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
 public final class CapturedConsole implements AutoCloseable {
-
-  private static final ObjectMapper JSON = new ObjectMapper();
 
   private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
   private final PrintStream originalOut = System.out;
@@ -44,7 +39,7 @@ public final class CapturedConsole implements AutoCloseable {
     return Arrays.stream(text().split("\n"))
         .map(String::trim)
         .filter(line -> line.startsWith("{"))
-        .map(CapturedConsole::parse)
+        .map(EmfDocuments::parse)
         .toList();
   }
 
@@ -57,14 +52,6 @@ public final class CapturedConsole implements AutoCloseable {
             () ->
                 new AssertionError(
                     "None of the " + lines.size() + " captured console JSON lines matches"));
-  }
-
-  private static JsonNode parse(String line) {
-    try {
-      return JSON.readTree(line);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
   @Override
