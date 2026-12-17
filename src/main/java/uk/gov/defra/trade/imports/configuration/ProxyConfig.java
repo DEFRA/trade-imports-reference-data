@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
 import java.net.URI;
+import java.net.URISyntaxException;
 import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.logging.LogFields;
 import uk.gov.defra.trade.imports.logging.NamedValuesText;
@@ -48,10 +49,16 @@ public class ProxyConfig {
 
         } catch (IllegalArgumentException e) {
             LogFields.withTenantMessage(
-                    log.atError(), NamedValuesText.of("proxy", redactCredentials(httpProxy)))
+                    log.atError(),
+                    NamedValuesText.of(
+                        "proxy", redactCredentials(httpProxy), "reason", parseReasonOf(e)))
                 .setCause(ExceptionWithoutInput.standingInFor(e))
                 .log("Failed to parse HTTP_PROXY");
         }
+    }
+
+    private static String parseReasonOf(IllegalArgumentException e) {
+        return e.getCause() instanceof URISyntaxException syntax ? syntax.getReason() : null;
     }
 
     static String redactCredentials(String proxyUrl) {
