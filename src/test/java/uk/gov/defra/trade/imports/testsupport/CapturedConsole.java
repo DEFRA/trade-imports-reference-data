@@ -39,7 +39,7 @@ public final class CapturedConsole implements AutoCloseable {
     return Arrays.stream(text().split("\n"))
         .map(String::trim)
         .filter(line -> line.startsWith("{"))
-        .map(EmfDocuments::parse)
+        .map(JsonText::parse)
         .toList();
   }
 
