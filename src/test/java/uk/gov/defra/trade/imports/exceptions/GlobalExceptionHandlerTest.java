@@ -14,7 +14,6 @@ import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import jakarta.validation.ConstraintViolationException;
-import java.lang.reflect.Method;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -399,27 +398,23 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getProperties()).containsEntry("traceId", "test-trace-token-503");
     }
 
-    private MethodArgumentTypeMismatchException typeMismatchException(String value) {
-        try {
-            MethodParameter methodParameter = new MethodParameter(this.getClass().getDeclaredMethod("setUp"), -1);
-            return new MethodArgumentTypeMismatchException(
-                value, Long.class, "concurrencyToken", methodParameter, new NumberFormatException(value));
-        } catch (NoSuchMethodException e) {
-            throw new RuntimeException("Failed to create test MethodParameter", e);
-        }
+    private static MethodArgumentTypeMismatchException typeMismatchException(String value) {
+        return new MethodArgumentTypeMismatchException(
+            value, Long.class, "concurrencyToken", methodParameter(), new NumberFormatException(value));
     }
 
-    private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {
+    private static MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {
+        BindingResult bindingResult = mock(BindingResult.class);
+        when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldErrors));
+
+        return new MethodArgumentNotValidException(methodParameter(), bindingResult);
+    }
+
+    private static MethodParameter methodParameter() {
         try {
-            Method testMethod = this.getClass().getDeclaredMethod("setUp");
-            MethodParameter methodParameter = new MethodParameter(testMethod, -1);
-
-            BindingResult bindingResult = mock(BindingResult.class);
-            when(bindingResult.getFieldErrors()).thenReturn(List.of(fieldErrors));
-
-            return new MethodArgumentNotValidException(methodParameter, bindingResult);
+            return new MethodParameter(GlobalExceptionHandlerTest.class.getDeclaredMethod("setUp"), -1);
         } catch (NoSuchMethodException e) {
-            throw new RuntimeException("Failed to create test MethodParameter", e);
+            throw new IllegalStateException("Failed to create test MethodParameter", e);
         }
     }
 }
