@@ -51,6 +51,18 @@ class CommoditiesControllerTest {
   }
 
   @Test
+  void searchGerminalCommodities_shouldCountOneGerminalCommoditySearchLookup() {
+    when(mdmClient.searchProducts(any(), any(), any(), anyInt(), anyInt()))
+        .thenReturn(ResponseEntity.ok(new MdmProductPage<>(List.of(), 0L)));
+
+    ResponseEntity<CommoditySearchResponse> response =
+        controller.searchGerminalCommodities("cattle", 0, 10);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(lookupTypesCounted()).containsExactly("germinal-commodity-search");
+  }
+
+  @Test
   void checkSpecies_shouldCountOneSpeciesCheckLookup() {
     SpeciesCheckRequest request = SpeciesCheckRequest.builder().lines(List.of()).build();
 
