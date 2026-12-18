@@ -345,7 +345,7 @@ class EcsEventEncoderTest {
     assertThat(line.path("event").path("dataset").asText())
         .isEqualTo("trade-imports-reference-data");
     assertThat(line.toString()).doesNotContain("from-the-caller");
-    assertWarned("Field event.dataset is not written");
+    assertWarned("Field event.dataset is not written: it is reserved");
   }
 
   @Test
