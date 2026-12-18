@@ -7,7 +7,6 @@ import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -46,7 +45,7 @@ class ProxyConfigTest {
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
         assertThat(events).hasSize(1);
-        assertThat(String.valueOf(loggedLinesOf(events).getFirst().keyValues().get("tenant.message")))
+        assertThat(keyValues(events.getFirst()).get("tenant.message").toString())
             .contains("***@")
             .doesNotContain("proxy-user")
             .doesNotContain("password");
