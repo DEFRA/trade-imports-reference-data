@@ -9,9 +9,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.AppenderBase;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +19,6 @@ import uk.gov.defra.trade.imports.logging.EcsEventEncoder;
 import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 public final class CapturedLogs {
-
-  private static final ObjectMapper JSON = new ObjectMapper();
 
   private CapturedLogs() {}
 
@@ -132,11 +127,11 @@ public final class CapturedLogs {
   }
 
   public static void assertLogsStandInFor(
-      ILoggingEvent line, Class<? extends Throwable> original) {
+      ILoggingEvent event, Class<? extends Throwable> original) {
     String message = "Exception whose message can quote its input: " + original.getName();
-    assertCause(line, ExceptionWithoutInput.class, message);
-    assertThat(line.getThrowableProxy().getCause()).isNull();
-    JsonNode written = asWrittenByEcsEncoder(line);
+    assertCause(event, ExceptionWithoutInput.class, message);
+    assertThat(event.getThrowableProxy().getCause()).isNull();
+    JsonNode written = asWrittenByEcsEncoder(event);
     assertThat(written.path("error.type").asText()).isEqualTo(original.getName());
     assertThat(written.path("error.message").asText()).isEqualTo(message);
   }
@@ -151,16 +146,23 @@ public final class CapturedLogs {
   }
 
   public static JsonNode asWrittenByEcsEncoder(ILoggingEvent event) {
-    EcsEventEncoder encoder = new EcsEventEncoder();
-    encoder.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
-    encoder.setServiceName("trade-imports-reference-data");
-    encoder.start();
+    EcsEventEncoder encoder = startedEcsEncoder();
     try {
-      return JSON.readTree(encoder.encode(event));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      return encodedBy(encoder, event);
     } finally {
       encoder.stop();
     }
+  }
+
+  public static EcsEventEncoder startedEcsEncoder() {
+    EcsEventEncoder encoder = new EcsEventEncoder();
+    encoder.setContext(new LoggerContext());
+    encoder.setServiceName("trade-imports-reference-data");
+    encoder.start();
+    return encoder;
+  }
+
+  public static JsonNode encodedBy(EcsEventEncoder encoder, ILoggingEvent event) {
+    return JsonText.parse(encoder.encode(event));
   }
 }

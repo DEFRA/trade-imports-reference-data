@@ -4,13 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.MDM_GET_COUNTRIES;
 import static uk.gov.defra.trade.imports.metrics.ExternalCall.TRADE_TOKEN;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFields;
-import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.totalDurationMillis;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failureValuesRecorded;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failedCalls;
-import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.timedFailureLineFields;
+import static uk.gov.defra.trade.imports.testsupport.ExternalCallLines.timedFailureLineFields;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -57,17 +56,15 @@ class ExternalCallRecorderTest {
             ExternalCallRecorder.class,
             () -> recorder.recordSuccess(MDM_GET_COUNTRIES, Duration.ofMillis(2)));
 
-    assertThat(lines).hasSize(1);
-    ILoggingEvent line = lines.getFirst();
-    assertThat(line.getLevel()).isEqualTo(Level.INFO);
-    assertThat(line.getFormattedMessage())
-        .isEqualTo("External call succeeded");
-    assertThat(keyValues(line))
-        .containsEntry("event.category", "external-call")
-        .containsEntry("event.action", "mdm/get-countries")
-        .containsEntry("event.outcome", "success")
-        .containsEntry("event.duration", 2_000_000L);
-    assertThat(line.getThrowableProxy()).isNull();
+    assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "External call succeeded",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "mdm/get-countries",
+            "event.outcome", "success",
+            "event.duration", 2_000_000L));
   }
 
   @Test
@@ -99,12 +96,8 @@ class ExternalCallRecorderTest {
         lines,
         Level.WARN,
         "External call failed",
-        Map.of(
-            "event.category", "external-call",
-            "event.action", "mdm/get-countries",
-            "event.outcome", "failure",
-            "event.duration", 4_000_000L,
-            "error.type", "java.lang.IllegalStateException"));
+        timedFailureLineFields(
+            "mdm/get-countries", Duration.ofMillis(4), new IllegalStateException()));
   }
 
   @Test
@@ -114,16 +107,16 @@ class ExternalCallRecorderTest {
             ExternalCallRecorder.class,
             () -> recorder.recordFailure(MDM_GET_COUNTRIES, Duration.ofMillis(5), 503));
 
-    assertThat(lines).hasSize(1);
-    ILoggingEvent line = lines.getFirst();
-    assertThat(line.getLevel()).isEqualTo(Level.WARN);
-    assertThat(line.getFormattedMessage())
-        .isEqualTo("External call failed");
-    assertThat(keyValues(line))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("http.response.status_code", 503)
-        .doesNotContainKeys("error.type", "error.message");
-    assertThat(line.getThrowableProxy()).isNull();
+    assertOneLineWithFields(
+        lines,
+        Level.WARN,
+        "External call failed",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "mdm/get-countries",
+            "event.outcome", "failure",
+            "event.duration", 5_000_000L,
+            "http.response.status_code", 503));
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
   }
 }

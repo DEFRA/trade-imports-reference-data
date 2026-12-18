@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
-import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failureLineFields;
+import static uk.gov.defra.trade.imports.testsupport.ExternalCallLines.untimedFailureLineFields;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.recordedCalls;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failureValuesRecorded;
 import static uk.gov.defra.trade.imports.testsupport.ExternalCallMeters.failedCalls;
@@ -114,7 +114,7 @@ class ExternalCallFeignCapabilityTest {
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
     assertThat(keyValues(lines.getFirst()))
-        .containsAllEntriesOf(failureLineFields("mdm/get-countries", decoderError));
+        .containsAllEntriesOf(untimedFailureLineFields("mdm/get-countries", decoderError));
     assertThat(lines.getFirst().getThrowableProxy()).isNull();
   }
 
@@ -138,7 +138,7 @@ class ExternalCallFeignCapabilityTest {
     assertThat(failedCalls(meterRegistry, "mdm", "get-countries")).isEqualTo(1);
     assertThat(lastCallOutcomes.lastCallSucceeded("mdm")).contains(false);
     assertThat(keyValues(lines.getFirst()))
-        .containsAllEntriesOf(failureLineFields("mdm/get-countries", refused));
+        .containsAllEntriesOf(untimedFailureLineFields("mdm/get-countries", refused));
     assertThat(lines.getFirst().getThrowableProxy()).isNull();
   }
 
