@@ -10,19 +10,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.logging.LogFields;
+
+import static uk.gov.defra.trade.imports.logging.LogFields.HTTP_RESPONSE_STATUS_CODE;
 
 /**
  * Records each call to a dependency as the timer {@code external.call.duration} and the
  * distribution summary {@code external.call.failure} (1 for a failure, 0 for a success), both
  * tagged {@code dependency} and {@code operation}, and logs it with the ECS {@code event.*} fields.
- * A call that threw logs the throwable with the ECS {@code error.type} and {@code error.message}
- * fields; a call the dependency answered with an error status logs {@code
+ * A call that threw logs the class and message of what it threw as {@code error.type} and {@code
+ * error.message}; a call the dependency answered with an error status logs {@code
  * http.response.status_code}.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ExternalCallRecorder {
+
+  private static final String EXTERNAL_CALL_FAILED = "External call failed";
 
   private final MeterRegistry meterRegistry;
 
@@ -34,8 +39,7 @@ public class ExternalCallRecorder {
    */
   public void recordSuccess(ExternalCall call, Duration elapsed) {
     recordMeters(call, elapsed, 0);
-    callLine(Level.INFO, call, "success", elapsed)
-        .log("External call {} success in {} ms", actionOf(call), elapsed.toMillis());
+    callLine(Level.INFO, call, "success", elapsed).log("External call succeeded");
   }
 
   /**
@@ -47,11 +51,8 @@ public class ExternalCallRecorder {
    */
   public void recordFailure(ExternalCall call, Duration elapsed, Throwable cause) {
     recordMeters(call, elapsed, 1);
-    callLine(Level.WARN, call, "failure", elapsed)
-        .addKeyValue("error.type", cause.getClass().getName())
-        .addKeyValue("error.message", cause.getMessage())
-        .setCause(cause)
-        .log("External call {} failure in {} ms", actionOf(call), elapsed.toMillis());
+    withErrorFieldsOf(callLine(Level.WARN, call, "failure", elapsed), cause)
+        .log(EXTERNAL_CALL_FAILED);
   }
 
   /**
@@ -64,12 +65,8 @@ public class ExternalCallRecorder {
   public void recordFailure(ExternalCall call, Duration elapsed, int status) {
     recordMeters(call, elapsed, 1);
     callLine(Level.WARN, call, "failure", elapsed)
-        .addKeyValue("http.response.status_code", status)
-        .log(
-            "External call {} failure in {} ms with status {}",
-            actionOf(call),
-            elapsed.toMillis(),
-            status);
+        .addKeyValue(HTTP_RESPONSE_STATUS_CODE, status)
+        .log(EXTERNAL_CALL_FAILED);
   }
 
   private void recordMeters(ExternalCall call, Duration elapsed, int failure) {
@@ -92,10 +89,19 @@ public class ExternalCallRecorder {
   private static LoggingEventBuilder callLine(
       Level level, ExternalCall call, String outcome, Duration elapsed) {
     return log.atLevel(level)
-        .addKeyValue("event.category", "external-call")
-        .addKeyValue("event.action", actionOf(call))
-        .addKeyValue("event.outcome", outcome)
-        .addKeyValue("event.duration", elapsed.toNanos());
+        .addKeyValue(LogFields.EVENT_CATEGORY, "external-call")
+        .addKeyValue(LogFields.EVENT_ACTION, actionOf(call))
+        .addKeyValue(LogFields.EVENT_OUTCOME, outcome)
+        .addKeyValue(LogFields.EVENT_DURATION, elapsed.toNanos());
+  }
+
+  private static LoggingEventBuilder withErrorFieldsOf(
+      LoggingEventBuilder line, Throwable cause) {
+    line.addKeyValue(LogFields.ERROR_TYPE, cause.getClass().getName());
+    if (cause.getMessage() != null) {
+      line.addKeyValue(LogFields.ERROR_MESSAGE, cause.getMessage());
+    }
+    return line;
   }
 
   private static String actionOf(ExternalCall call) {
