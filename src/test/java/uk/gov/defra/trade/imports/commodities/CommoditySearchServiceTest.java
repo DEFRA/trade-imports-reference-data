@@ -8,7 +8,9 @@ import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
+import ch.qos.logback.classic.Level;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -197,9 +199,12 @@ class CommoditySearchServiceTest {
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
+            Level.INFO,
             "Commodity search leaves out MDM rows and species",
-            "searchTerm bos, rowsWithNoCode 1, speciesWithNoLatinName 1, "
-                + "speciesBeyondPageSize 1"));
+            Map.of(
+                "tenant.message",
+                "searchTerm bos, rowsWithNoCode 1, speciesWithNoLatinName 1, "
+                    + "speciesBeyondPageSize 1")));
   }
 
   @Test
@@ -208,8 +213,9 @@ class CommoditySearchServiceTest {
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
+            Level.INFO,
             "Commodity search term is too short, so MDM is not asked",
-            "searchTermLength 1, minimumSearchLength 2"));
+            Map.of("tenant.message", "searchTermLength 1, minimumSearchLength 2")));
   }
 
   @Test
@@ -224,8 +230,9 @@ class CommoditySearchServiceTest {
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
+            Level.INFO,
             "Commodity search leaves out germinal codes",
-            "searchTerm cattle, germinalCodes 05119985"));
+            Map.of("tenant.message", "searchTerm cattle, germinalCodes 05119985")));
   }
 
   @Test

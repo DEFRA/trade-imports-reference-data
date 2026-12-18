@@ -10,11 +10,13 @@ import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
+import ch.qos.logback.classic.Level;
 import feign.Request;
 import feign.RetryableException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -213,8 +215,11 @@ class MdmServiceTest {
     assertThat(loggedLinesOf(events))
         .containsExactly(
             new LoggedLine(
+                Level.INFO,
                 "MDM trace id returned",
-                "requestName product search, requestedFor cattle, mdmTraceId trace-abc-123"));
+                Map.of(
+                    "tenant.message",
+                    "requestName product search, requestedFor cattle, mdmTraceId trace-abc-123")));
   }
 
   @Test
@@ -228,7 +233,9 @@ class MdmServiceTest {
     assertThat(loggedLinesOf(events))
         .containsExactly(
             new LoggedLine(
-                "No MDM trace id returned", "requestName commodity species, requestedFor 0102"));
+                Level.WARN,
+                "No MDM trace id returned",
+                Map.of("tenant.message", "requestName commodity species, requestedFor 0102")));
   }
 
   @Test

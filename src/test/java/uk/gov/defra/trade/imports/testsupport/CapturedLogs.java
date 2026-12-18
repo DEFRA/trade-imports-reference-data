@@ -103,10 +103,12 @@ public final class CapturedLogs {
     return event;
   }
 
-  public record LoggedLine(String message, String tenantMessage) {}
+  public record LoggedLine(Level level, String message, Map<String, Object> keyValues) {}
 
   public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
-    return events.stream().map(CapturedLogs::loggedLine).toList();
+    return events.stream()
+        .map(event -> new LoggedLine(event.getLevel(), event.getFormattedMessage(), keyValues(event)))
+        .toList();
   }
 
   public static void assertCause(
@@ -115,15 +117,6 @@ public final class CapturedLogs {
     assertThat(cause).isNotNull();
     assertThat(cause.getClassName()).isEqualTo(type.getName());
     assertThat(cause.getMessage()).isEqualTo(message);
-  }
-
-  private static LoggedLine loggedLine(ILoggingEvent event) {
-    return new LoggedLine(
-        event.getFormattedMessage(), textOf(keyValues(event).get("tenant.message")));
-  }
-
-  private static String textOf(Object value) {
-    return value == null ? null : value.toString();
   }
 
   public static void assertLogsStandInFor(

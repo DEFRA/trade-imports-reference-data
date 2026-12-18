@@ -46,7 +46,7 @@ class ProxyConfigTest {
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
         assertThat(events).hasSize(1);
-        assertThat(loggedLinesOf(events).getFirst().tenantMessage())
+        assertThat(String.valueOf(loggedLinesOf(events).getFirst().keyValues().get("tenant.message")))
             .contains("***@")
             .doesNotContain("proxy-user")
             .doesNotContain("password");

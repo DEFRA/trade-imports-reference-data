@@ -8,6 +8,7 @@ import static uk.gov.defra.trade.imports.testsupport.TestCertificates.validCerti
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import uk.gov.defra.trade.imports.testsupport.CapturedLogs.LoggedLine;
 
@@ -21,9 +22,13 @@ class TrustStoreConfigurationTest {
             loggedBy(TrustStoreConfiguration.class, config::customSslContext);
 
         assertThat(loggedLinesOf(lines)).containsExactly(
-            new LoggedLine("Initializing custom SSL context with CDP certificates", null),
-            new LoggedLine("No custom certificates found, using default JVM trust store only", null),
-            new LoggedLine("Custom SSL context initialized", "customCertificates 0"));
+            new LoggedLine(Level.INFO, "Initializing custom SSL context with CDP certificates", Map.of()),
+            new LoggedLine(
+                Level.INFO, "No custom certificates found, using default JVM trust store only", Map.of()),
+            new LoggedLine(
+                Level.INFO,
+                "Custom SSL context initialized",
+                Map.of("tenant.message", "customCertificates 0")));
     }
 
     @Test
@@ -34,7 +39,13 @@ class TrustStoreConfigurationTest {
             loggedBy(TrustStoreConfiguration.class, Level.DEBUG, config::customSslContext);
 
         assertThat(loggedLinesOf(lines)).containsSubsequence(
-            new LoggedLine("Added certificate to custom trust store", "certificateAlias TRUSTSTORE_CDP_ROOT_CA"),
-            new LoggedLine("Custom SSL context initialized", "customCertificates 1"));
+            new LoggedLine(
+                Level.DEBUG,
+                "Added certificate to custom trust store",
+                Map.of("tenant.message", "certificateAlias TRUSTSTORE_CDP_ROOT_CA")),
+            new LoggedLine(
+                Level.INFO,
+                "Custom SSL context initialized",
+                Map.of("tenant.message", "customCertificates 1")));
     }
 }

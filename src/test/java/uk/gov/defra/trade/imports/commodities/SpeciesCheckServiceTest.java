@@ -13,8 +13,10 @@ import static uk.gov.defra.trade.imports.commodities.SpeciesCheckService.PAGE_SI
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedLinesOf;
 
+import ch.qos.logback.classic.Level;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,8 +73,9 @@ class SpeciesCheckServiceTest {
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
+            Level.WARN,
             "Species check found lines MDM does not list under their code",
-            "unlistedCount 2, unlisted 0102 Bison bison,0102 Bubalus bubalis"));
+            Map.of("tenant.message", "unlistedCount 2, unlisted 0102 Bison bison,0102 Bubalus bubalis")));
   }
 
   @Test
