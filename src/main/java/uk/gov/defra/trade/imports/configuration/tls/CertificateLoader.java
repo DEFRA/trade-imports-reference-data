@@ -4,6 +4,8 @@ import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 import java.io.ByteArrayInputStream;
 import java.security.cert.CertificateException;
@@ -48,11 +50,13 @@ public class CertificateLoader {
             ByteArrayInputStream certStream = new ByteArrayInputStream(certData);
             cert = (X509Certificate) cf.generateCertificate(certStream);
 
-            log.info("Successfully loaded certificate: (Subject: {})",
-                cert.getSubjectX500Principal().getName());
+            LogFields.withTenantMessage(
+                    log.atInfo(),
+                    NamedValuesText.of("subject", cert.getSubjectX500Principal().getName()))
+                .log("Successfully loaded certificate");
 
         } catch (CertificateException e) {
-            log.error("Failed to parse certificate, skipping it", e);
+            log.error("Failed to parse the custom certificate; continuing without it", e);
         }
 
         return cert;

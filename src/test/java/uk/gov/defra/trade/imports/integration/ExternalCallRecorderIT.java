@@ -56,7 +56,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   private MeterRegistry meterRegistry;
 
   @BeforeEach
-  void stubAnAlwaysExpiredTokenAndClearCaches() {
+  void stubMdmAndAnAlwaysExpiredTokenAndClearCaches() {
     cacheManager.getCache(CacheConfig.MDM_COUNTRIES_CACHE).clear();
     cacheManager.getCache(CacheConfig.MDM_POE_CACHE).clear();
     stubMdmCountriesResponse();
@@ -134,7 +134,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
     assertThat(mdmCallLines).hasSize(1);
     JsonNode line = new ObjectMapper().readTree(consoleEncoder().encode(mdmCallLines.getFirst()));
 
-    assertThat(line.path("trace.id").asText()).isEqualTo("trace-from-the-caller");
+    assertThat(line.path("trace").path("id").asText()).isEqualTo("trace-from-the-caller");
     assertThat(line.path("service.name").asText()).isEqualTo("trade-imports-reference-data");
     JsonNode eventObject = line.path("event");
     assertThat(eventObject.isObject()).as("a nested event object").isTrue();
