@@ -16,7 +16,6 @@ FROM corretto AS build
 
 WORKDIR /build
 
-
 # Copy the wrapper and pom.xml first for dependency caching
 COPY mvnw pom.xml ./
 COPY .mvn ./.mvn
