@@ -11,7 +11,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.ProxySelector;
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,6 @@ import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 class ProxyConfigTest {
 
-    private static final URI MDM_ENDPOINT = URI.create("https://mdm.example/mdm/geo/countries");
     private static final Proxy EXAMPLE_PROXY =
         new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.example", 3128));
 
@@ -63,12 +61,11 @@ class ProxyConfigTest {
     }
 
     @Test
-    void proxyConfig_validUrl_routesFeignAndJdkClientsThroughTheProxyAndLogsHostAndPort() {
+    void proxyConfig_validUrl_routesFeignClientsThroughTheProxyAndLogsHostAndPort() {
         List<ILoggingEvent> events = loggedBy(ProxyConfig.class, () -> {
             ProxyConfig proxyConfig = new ProxyConfig("http://proxy.example:3128");
 
             assertThat(proxyConfig.proxy()).isEqualTo(EXAMPLE_PROXY);
-            assertThat(proxyConfig.proxySelector().select(MDM_ENDPOINT)).containsExactly(EXAMPLE_PROXY);
         });
 
         assertOneLineWithFields(
@@ -85,7 +82,6 @@ class ProxyConfigTest {
             ProxyConfig proxyConfig = new ProxyConfig(proxyUrl);
 
             assertThat(proxyConfig.proxy()).isEqualTo(Proxy.NO_PROXY);
-            assertThat(proxyConfig.proxySelector().select(MDM_ENDPOINT)).containsExactly(Proxy.NO_PROXY);
         });
 
         assertOneLine(events, Level.INFO, "No HTTP_PROXY configured - using direct connections");

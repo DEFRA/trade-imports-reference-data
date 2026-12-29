@@ -2,9 +2,7 @@ package uk.gov.defra.trade.imports.configuration;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
-import java.net.ProxySelector;
 import java.net.URI;
-import java.net.http.HttpClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -14,7 +12,7 @@ import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 /**
  * The outbound proxy named by {@code HTTP_PROXY} ({@code http://host:port}), for each HTTP client
- * builder to set on itself. With no {@code HTTP_PROXY}, connections are direct. An
+ * to set on itself. With no {@code HTTP_PROXY}, connections are direct. An
  * {@code HTTP_PROXY} that is not {@code http://host:port} fails startup.
  */
 @Component
@@ -39,11 +37,6 @@ public class ProxyConfig {
     /** The proxy for a client built on {@code HttpURLConnection}, such as a Feign client. */
     public Proxy proxy() {
         return proxyAddress == null ? Proxy.NO_PROXY : new Proxy(Proxy.Type.HTTP, proxyAddress);
-    }
-
-    /** The proxy for a JDK {@link HttpClient}. */
-    public ProxySelector proxySelector() {
-        return proxyAddress == null ? HttpClient.Builder.NO_PROXY : ProxySelector.of(proxyAddress);
     }
 
     private static InetSocketAddress parse(String proxyUrl) {
