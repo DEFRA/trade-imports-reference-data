@@ -3,7 +3,10 @@ package uk.gov.defra.trade.imports.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockserver.model.HttpRequest.request;
 import static org.mockserver.model.HttpResponse.response;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +23,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import uk.gov.defra.trade.imports.client.MdmClient;
+import uk.gov.defra.trade.imports.client.TradeApiClient;
 import uk.gov.defra.trade.imports.commodities.CommodityGroup;
 import uk.gov.defra.trade.imports.commodities.CommodityLine;
 import uk.gov.defra.trade.imports.commodities.CommoditySearchResponse;
@@ -268,6 +273,18 @@ class CommoditiesControllerIT extends IntegrationBase {
         restTemplate.getForEntity("/commodities?q=fox", String.class);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
+  @Test
+  void searchCommodities_logsNothingFromTheTokenOrMdmClients_withTheirLoggersAtDebug() {
+    List<ILoggingEvent> tokenClientEvents = loggedBy(TradeApiClient.class, Level.DEBUG, () -> {
+      List<ILoggingEvent> mdmClientEvents = loggedBy(MdmClient.class, Level.DEBUG, () ->
+          restTemplate.getForEntity("/commodities?q=dog", CommoditySearchResponse.class));
+
+      assertThat(mdmClientEvents).isEmpty();
+    });
+
+    assertThat(tokenClientEvents).isEmpty();
   }
 
   private HttpRequest searchRequest(String term) {
