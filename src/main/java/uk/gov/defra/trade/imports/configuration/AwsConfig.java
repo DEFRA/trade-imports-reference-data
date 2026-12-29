@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenRequest;
@@ -28,6 +29,7 @@ public class AwsConfig {
     private StsClient stsClient() {
         
         return StsClient.builder()
+            .httpClientBuilder(Apache5HttpClient.builder())
             .region(Region.of(region))
             .credentialsProvider(DefaultCredentialsProvider.builder().build())
             .build();
