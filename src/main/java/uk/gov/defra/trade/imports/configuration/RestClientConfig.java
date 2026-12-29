@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.configuration;
 
-import java.net.http.HttpClient.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
@@ -38,16 +37,15 @@ public class RestClientConfig {
   private final TraceIdPropagationInterceptor traceIdInterceptor;
 
   public RestClientConfig(
-      TraceIdPropagationInterceptor traceIdInterceptor) {
+      TraceIdPropagationInterceptor traceIdInterceptor,
+      ProxyConfig proxyConfig) {
     log.info("Configuring HTTP clients with custom SSL context and trace ID propagation");
 
-    // Create Java HttpClient with custom SSL context
+    HttpClient httpClient = HttpClient.newBuilder()
+        .proxy(proxyConfig.proxySelector())
+        .connectTimeout(Duration.ofSeconds(10))
+        .build();
 
-    Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10));
-
-    HttpClient httpClient = builder.build();
-
-    // Create request factory using JDK HttpClient
     JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
     factory.setReadTimeout(Duration.ofSeconds(30));
 

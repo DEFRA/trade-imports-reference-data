@@ -115,7 +115,7 @@ MDM `/search` returns two `resultType`s on one page. A species row is one specie
 
 ### Configuration notes
 
-- When `HTTP_PROXY` is set to `http://host:port`, every outbound HTTP and HTTPS call goes through it, as CDP requires for egress; without it, calls go direct. A malformed value is logged with its credentials masked and without the parse exception, whose message repeats the URL.
+- When `HTTP_PROXY` is set to `http://host:port`, every outbound HTTP and HTTPS call goes through it, as CDP requires for egress; without it, calls go direct. `ProxyConfig` parses it once, and each client sets the proxy on itself: the Feign clients through `FeignClientConfig`'s `Client.Proxied`, and the JDK `HttpClient` through `proxySelector()`. Nothing sets the JVM-wide proxy properties or the default `ProxySelector`, so a client that forgets the proxy goes direct and fails on CDP. A value that is set but is not `http://host:port` fails startup, naming the URL with its credentials masked, and the parse exception, whose message repeats the URL, is replaced by a stand-in. `MdmThroughCdpProxyIT` proves the path only CDP takes: the token and MDM calls go over HTTPS through a Squid CONNECT tunnel to a host only the proxy can resolve.
 - `GlobalExceptionHandler` answers application exceptions, invalid request input (a constraint violation, an unreadable body or a parameter of the wrong type) as 400, and a 503 when MDM returns no body, content or total, answers 502, 503 or 504, or is not reachable, or when the token endpoint answers 502, 503 or 504 or is not reachable. Any other MDM error is 500. Spring's other exceptions, such as a 404 for an unknown path, keep Spring's answers.
 
 ### SonarCloud
