@@ -28,7 +28,7 @@ jobs:
           cache: 'maven'
 
       # Ensure tests pass. Add more checks if required
-      - run: mvn clean verify
+      - run: ./mvnw clean verify
 
       - name: Publish Hot Fix
         uses: DEFRA/cdp-build-action/build-hotfix@main

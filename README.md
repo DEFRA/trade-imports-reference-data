@@ -68,23 +68,27 @@ You can use the CDP Terminal to access the environments' MongoDB.
 Unit tests (`*Test.java`) run with Surefire:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Integration tests (`*IT.java`) start the full Spring Boot application with
 [Testcontainers](https://testcontainers.com/): MongoDB, and MockServer standing
-in for MDM and the Trade Platform token endpoint. They need Docker. Failsafe
-runs them after the unit tests, then Checkstyle runs:
+in for MDM and the Trade Platform token endpoint, and Squid standing in for the
+CDP proxy. They need Docker. Failsafe runs them after the unit tests, then
+Checkstyle runs:
 
 ```bash
-mvn verify
+./mvnw verify
 ```
+
+The Maven wrapper, the Java version pins, the dependency checks and the test
+container images are described in [doc/build.md](doc/build.md).
 
 ### Running
 
 Run the application:
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 By default it calls MDM and the Trade Platform token endpoint on
@@ -101,7 +105,7 @@ MDM `/search` returns two `resultType`s on one page. A species row is one specie
 
 ### Logging
 
-- Every log message is fixed text. The context goes in the fields CDP keeps (a value with no field of its own goes in `tenant.message`, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `mvn verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
+- Every log message is fixed text. The context goes in the fields CDP keeps (a value with no field of its own goes in `tenant.message`, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `./mvnw verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
 
 ### Metrics
 
