@@ -31,7 +31,7 @@ abstract class IntegrationBase {
   private MockServerClient mockServerClient;
 
   static final MockServerContainer MOCK_SERVER_CONTAINER =
-      new MockServerContainer(ContainerImages.mockServerMatchingClient());
+      new MockServerContainer(ContainerImages.mockServerOfClientRelease());
 
   static MongoDBContainer MONGO_CONTAINER = new MongoDBContainer(
       ContainerImages.named("mongo")).withReplicaSet().withExposedPorts(27017);

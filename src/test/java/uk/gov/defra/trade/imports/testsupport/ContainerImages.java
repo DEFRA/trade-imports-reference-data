@@ -34,9 +34,12 @@ public final class ContainerImages {
   /**
    * The MockServer image of the same release as the MockServer client on the test classpath.
    */
-  public static DockerImageName mockServerMatchingClient() {
-    return DockerImageName.parse("mockserver/mockserver")
-        .withTag("mockserver-" + MockServerClient.class.getPackage().getImplementationVersion());
+  public static DockerImageName mockServerOfClientRelease() {
+    String clientRelease = MockServerClient.class.getPackage().getImplementationVersion();
+    if (clientRelease == null) {
+      throw new IllegalStateException("mockserver-client-java names no release in its manifest");
+    }
+    return DockerImageName.parse("mockserver/mockserver").withTag("mockserver-" + clientRelease);
   }
 
   private static List<String> dockerfileLines(String resource) {

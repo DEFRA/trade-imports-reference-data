@@ -48,8 +48,8 @@ class ContainerImagesTest {
   }
 
   @Test
-  void mockServerMatchingClient_tagsTheMockServerImageWithTheClientsFullRelease() {
-    DockerImageName image = ContainerImages.mockServerMatchingClient();
+  void mockServerOfClientRelease_tagsTheMockServerImageWithTheClientsRelease() {
+    DockerImageName image = ContainerImages.mockServerOfClientRelease();
 
     assertThat(image.getUnversionedPart()).isEqualTo("mockserver/mockserver");
     assertThat(image.getVersionPart()).matches("mockserver-\\d+\\.\\d+\\.\\d+");
