@@ -283,6 +283,7 @@
                 <ignoredNonTestScopedDependency>org.springframework.boot:spring-boot-actuator</ignoredNonTestScopedDependency>
                 <ignoredNonTestScopedDependency>org.springframework:spring-aop</ignoredNonTestScopedDependency>
                 <ignoredNonTestScopedDependency>org.springframework.data:*</ignoredNonTestScopedDependency>
+                <ignoredNonTestScopedDependency>org.mongodb:bson</ignoredNonTestScopedDependency>
                 <ignoredNonTestScopedDependency>com.fasterxml.jackson.core:*</ignoredNonTestScopedDependency>
                 <ignoredNonTestScopedDependency>com.fasterxml.jackson.datatype:*</ignoredNonTestScopedDependency>
               </ignoredNonTestScopedDependencies>
