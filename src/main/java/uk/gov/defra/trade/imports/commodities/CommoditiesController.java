@@ -19,7 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import uk.gov.defra.trade.imports.metrics.LookupMetrics;
 
-@Tag(name = "Commodities", description = "Live-animal and germinal commodity codes and species from MDM")
+@Tag(name = "Commodities",
+    description = "Live-animal and germinal commodity codes and species from MDM")
 @RestController
 @Validated
 @AllArgsConstructor
@@ -40,13 +41,14 @@ public class CommoditiesController {
   @Timed("controller.searchCommodities.time")
   public ResponseEntity<CommoditySearchResponse> searchCommodities(
       @Parameter(description = "Search term: a species name or a commodity code", example = "dog")
-      @RequestParam(value = "q", required = false) String q,
+      @RequestParam(value = "q", required = false) String searchTerm,
       @Parameter(description = "Zero-based page number")
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @Parameter(description = "Most species to list, from 1 to 100")
       @RequestParam(defaultValue = "100") @Min(1) @Max(CommoditySearchService.MAXIMUM_PAGE_SIZE)
       int size) {
-    return searchKind(CommodityKind.LIVE_ANIMALS, LookupMetrics.COMMODITY_SEARCH, q, page, size);
+    return countLookupAndSearch(
+        CommodityKind.NON_GERMINAL, LookupMetrics.COMMODITY_SEARCH, searchTerm, page, size);
   }
 
   @Operation(summary = "Search germinal product species by name or commodity code",
@@ -58,21 +60,22 @@ public class CommoditiesController {
   @GetMapping("/germinal")
   @Timed("controller.searchGerminalCommodities.time")
   public ResponseEntity<CommoditySearchResponse> searchGerminalCommodities(
-      @Parameter(description = "Search term: a species name or a commodity code", example = "cattle")
-      @RequestParam(value = "q", required = false) String q,
+      @Parameter(description = "Search term: a species name or a commodity code",
+          example = "cattle")
+      @RequestParam(value = "q", required = false) String searchTerm,
       @Parameter(description = "Zero-based page number")
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @Parameter(description = "Most species to list, from 1 to 100")
       @RequestParam(defaultValue = "100") @Min(1) @Max(CommoditySearchService.MAXIMUM_PAGE_SIZE)
       int size) {
-    return searchKind(CommodityKind.GERMINAL, LookupMetrics.GERMINAL_COMMODITY_SEARCH, q, page,
-        size);
+    return countLookupAndSearch(
+        CommodityKind.GERMINAL, LookupMetrics.GERMINAL_COMMODITY_SEARCH, searchTerm, page, size);
   }
 
-  private ResponseEntity<CommoditySearchResponse> searchKind(CommodityKind kind,
-      String lookupType, String q, int page, int size) {
+  private ResponseEntity<CommoditySearchResponse> countLookupAndSearch(CommodityKind kind,
+      String lookupType, String searchTerm, int page, int size) {
     lookupMetrics.recordLookup(lookupType);
-    return ResponseEntity.ok(commoditySearchService.search(kind, q, page, size));
+    return ResponseEntity.ok(commoditySearchService.search(kind, searchTerm, page, size));
   }
 
   @Operation(summary = "Check chosen species are still listed under their codes",

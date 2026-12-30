@@ -41,8 +41,7 @@ class CommoditiesControllerTest {
 
   @Test
   void searchCommodities_shouldCountOneCommoditySearchLookup() {
-    when(mdmClient.searchProducts(any(), any(), any(), anyInt(), anyInt()))
-        .thenReturn(ResponseEntity.ok(new MdmProductPage<>(List.of(), 0L)));
+    givenMdmSearchFindsNothing();
 
     ResponseEntity<CommoditySearchResponse> response = controller.searchCommodities("dog", 0, 10);
 
@@ -52,8 +51,7 @@ class CommoditiesControllerTest {
 
   @Test
   void searchGerminalCommodities_shouldCountOneGerminalCommoditySearchLookup() {
-    when(mdmClient.searchProducts(any(), any(), any(), anyInt(), anyInt()))
-        .thenReturn(ResponseEntity.ok(new MdmProductPage<>(List.of(), 0L)));
+    givenMdmSearchFindsNothing();
 
     ResponseEntity<CommoditySearchResponse> response =
         controller.searchGerminalCommodities("cattle", 0, 10);
@@ -70,6 +68,11 @@ class CommoditiesControllerTest {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(lookupTypesCounted()).containsExactly("species-check");
+  }
+
+  private void givenMdmSearchFindsNothing() {
+    when(mdmClient.searchProducts(any(), any(), any(), anyInt(), anyInt()))
+        .thenReturn(ResponseEntity.ok(new MdmProductPage<>(List.of(), 0L)));
   }
 
   private List<String> lookupTypesCounted() {

@@ -21,6 +21,7 @@ class TimingIT extends IntegrationBase {
           "controller.getCountries.time",
           "controller.getPortsOfEntry.time",
           "controller.searchCommodities.time",
+          "controller.searchGerminalCommodities.time",
           "controller.checkSpecies.time",
           "service.searchCommodities.time",
           "service.checkSpecies.time");
@@ -42,13 +43,20 @@ class TimingIT extends IntegrationBase {
     restTemplate.getForEntity("/countries", String.class);
     restTemplate.getForEntity("/ports-of-entry", String.class);
     restTemplate.getForEntity("/commodities?q=d", String.class);
+    restTemplate.getForEntity("/commodities/germinal?q=d", String.class);
     restTemplate.postForEntity(
         "/commodities/species-check",
         SpeciesCheckRequest.builder().lines(List.of()).build(),
         String.class);
 
     Map<String, Long> after = counts();
-    TIMERS.forEach(name -> assertThat(after.get(name) - before.get(name)).as(name).isEqualTo(1));
+    TIMERS.forEach(
+        name ->
+            assertThat(after.get(name) - before.get(name)).as(name).isEqualTo(callsTimedBy(name)));
+  }
+
+  private static long callsTimedBy(String timer) {
+    return "service.searchCommodities.time".equals(timer) ? 2 : 1;
   }
 
   private Map<String, Long> counts() {

@@ -172,7 +172,7 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @Test
-  void openApiDocument_describesBothCommodityEndpointsAndTheirFields() {
+  void openApiDocument_describesEachCommodityEndpointAndTheirFields() {
     JsonNode document = restTemplate.getForObject("/v3/api-docs", JsonNode.class);
 
     JsonNode schemas = document.path("components").path("schemas");

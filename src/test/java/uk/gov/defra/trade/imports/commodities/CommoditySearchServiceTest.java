@@ -47,7 +47,7 @@ class CommoditySearchServiceTest {
         species("01061900", "Canis familiaris", "Dog")));
     givenMdmCommodities(commodity("01061900", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "dog", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "dog", 0, 10);
 
     assertThat(response.total()).isEqualTo(2);
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
@@ -75,7 +75,7 @@ class CommoditySearchServiceTest {
     givenMdmCommodities(commodity("0101", false), commodity("05119985", true),
         commodity("01061900", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "horse", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "horse", 0, 10);
 
     assertThat(response.total()).isEqualTo(5);
     assertThat(response.groups()).containsExactly(
@@ -95,7 +95,7 @@ class CommoditySearchServiceTest {
   }
 
   @Test
-  void search_leavesOutTheCodesMdmFlagsAsGerminal() {
+  void search_leavesOutTheCodesMdmFlagsAsGerminal_forTheNonGerminalKind() {
     givenMdmSearchAnswers("cattle", 0, 10, page(
         species("0102", "Bos taurus", "Cattle or Cow"),
         species("05119985", "Bos taurus", "Cattle or Cow"),
@@ -105,7 +105,7 @@ class CommoditySearchServiceTest {
     givenMdmCommodities(commodity("0102", false), commodity("05119985", true),
         commodity("05111000", true));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "cattle", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "cattle", 0, 10);
 
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
         .code("0102")
@@ -160,7 +160,7 @@ class CommoditySearchServiceTest {
         species("05111000", "Bos taurus", "Cattle or Cow")));
     givenMdmCommodities(commodity("0102", false), commodity("05111000", null));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "cattle", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "cattle", 0, 10);
 
     CommoditySpecies cattle =
         CommoditySpecies.builder().latinName("Bos taurus").commonName("Cattle or Cow").build();
@@ -179,7 +179,7 @@ class CommoditySearchServiceTest {
         species("01061900", "Bos taurus", "Cattle or Cow")));
     givenMdmCommodities(commodity("0102", false), commodity("01061900", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "0102", 0, 2);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "0102", 0, 2);
 
     assertThat(response.total()).isEqualTo(4);
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
@@ -199,7 +199,7 @@ class CommoditySearchServiceTest {
             MdmSpecies.builder().latinName("Bos").commonName("Cattle").build())));
     givenMdmCommodities(commodity("0102", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "bos", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "bos", 0, 10);
 
     assertThat(response.total()).isEqualTo(1);
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
@@ -215,7 +215,7 @@ class CommoditySearchServiceTest {
         species("0103", "Sus scrofa", "Pig")));
     givenMdmCommodities(commodity("0102", false), commodity("0103", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "bos", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "bos", 0, 10);
 
     assertThat(response.total()).isEqualTo(1);
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
@@ -234,7 +234,8 @@ class CommoditySearchServiceTest {
             MdmSpecies.builder().latinName("Bubalus").build())));
     givenMdmCommodities(commodity("0102", false));
 
-    var events = loggedBy(CommoditySearchService.class, () -> service.search(CommodityKind.LIVE_ANIMALS, "bos", 0, 1));
+    var events = loggedBy(CommoditySearchService.class,
+        () -> service.search(CommodityKind.NON_GERMINAL, "bos", 0, 1));
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
@@ -248,7 +249,8 @@ class CommoditySearchServiceTest {
 
   @Test
   void search_logsTheLengthOfATrimmedTermTooShortToSearch() {
-    var events = loggedBy(CommoditySearchService.class, () -> service.search(CommodityKind.LIVE_ANIMALS, " c ", 0, 10));
+    var events = loggedBy(CommoditySearchService.class,
+        () -> service.search(CommodityKind.NON_GERMINAL, " c ", 0, 10));
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
@@ -266,14 +268,14 @@ class CommoditySearchServiceTest {
 
     var events =
         loggedBy(CommoditySearchService.class,
-            () -> service.search(CommodityKind.LIVE_ANIMALS, "  cattle  ", 0, 10));
+            () -> service.search(CommodityKind.NON_GERMINAL, "  cattle  ", 0, 10));
 
     assertThat(loggedLinesOf(events)).containsExactly(
         new LoggedLine(
             Level.INFO,
             "Commodity search leaves out codes of another kind",
             Map.of("tenant.message",
-                "searchTerm cattle, codesLeftOut 05119985, kind LIVE_ANIMALS")));
+                "searchTerm cattle, codesLeftOut 05119985, kind NON_GERMINAL")));
   }
 
   @Test
@@ -281,7 +283,7 @@ class CommoditySearchServiceTest {
     givenMdmSearchAnswers("dog", 0, 10, page(species("01061900", "Canis familiaris", "Dog")));
     givenMdmCommodities(commodity("01061900", false));
 
-    CommoditySearchResponse response = service.search(CommodityKind.LIVE_ANIMALS, "  dog  ", 0, 10);
+    CommoditySearchResponse response = service.search(CommodityKind.NON_GERMINAL, "  dog  ", 0, 10);
 
     assertThat(response.groups()).containsExactly(CommodityGroup.builder()
         .code("01061900")
@@ -292,10 +294,11 @@ class CommoditySearchServiceTest {
 
   @Test
   void search_returnsNothingWithoutCallingMdm_whenTheTrimmedTermIsShorterThanTheMinimum() {
-    CommoditySearchResponse blank = service.search(CommodityKind.LIVE_ANIMALS, "   ", 0, 10);
-    CommoditySearchResponse missing = service.search(CommodityKind.LIVE_ANIMALS, null, 0, 10);
+    CommoditySearchResponse blank = service.search(CommodityKind.NON_GERMINAL, "   ", 0, 10);
+    CommoditySearchResponse missing = service.search(CommodityKind.NON_GERMINAL, null, 0, 10);
     String tooShortTerm = "c".repeat(CommoditySearchService.MINIMUM_SEARCH_LENGTH - 1);
-    CommoditySearchResponse tooShort = service.search(CommodityKind.LIVE_ANIMALS, " " + tooShortTerm + " ", 0, 10);
+    CommoditySearchResponse tooShort =
+        service.search(CommodityKind.NON_GERMINAL, " " + tooShortTerm + " ", 0, 10);
 
     assertThat(List.of(blank, missing, tooShort)).allSatisfy(response -> {
       assertThat(response.total()).isZero();
