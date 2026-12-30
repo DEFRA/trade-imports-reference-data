@@ -1,24 +1,12 @@
 package uk.gov.defra.trade.imports.testsupport;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class EmfDocuments {
 
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
   private EmfDocuments() {}
-
-  public static JsonNode parse(String document) {
-    try {
-      return OBJECT_MAPPER.readTree(document);
-    } catch (JsonProcessingException e) {
-      throw new IllegalStateException(e);
-    }
-  }
 
   public static boolean isEmfDocument(JsonNode node) {
     return node.isObject() && node.has("_aws");

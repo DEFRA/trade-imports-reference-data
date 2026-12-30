@@ -1,5 +1,7 @@
 package uk.gov.defra.trade.imports.exceptions;
 
+import static uk.gov.defra.trade.imports.logging.LogFields.TRACE_ID;
+
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -23,24 +26,16 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
-  private static final String MDC_TRACE_ID = "trace.id";
-
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ProblemDetail handleValidationException(MethodArgumentNotValidException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Validation error (trace: {}): {}", traceId, ex.getMessage(), ex);
+    log.warn("Validation error", ExceptionWithoutInput.standingInFor(ex));
 
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+    ProblemDetail problemDetail = problemDetail(
         HttpStatus.BAD_REQUEST,
-        "Validation failed for one or more fields"
+        "Validation failed for one or more fields",
+        "https://api.cdp.defra.cloud/problems/validation-error",
+        "Validation Error"
     );
-
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/validation-error"));
-    problemDetail.setTitle("Validation Error");
-
-    if (traceId != null) {
-      problemDetail.setProperty("traceId", traceId);
-    }
 
     Map<String, String> errors = new HashMap<>();
     for (FieldError error : ex.getBindingResult().getFieldErrors()) {
@@ -57,91 +52,64 @@ public class GlobalExceptionHandler {
       MethodArgumentTypeMismatchException.class
   })
   public ProblemDetail handleBadRequestException(Exception ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Bad request (trace: {})", traceId, ex);
+    Throwable loggedCause =
+        ex instanceof HttpMessageNotReadableException
+                || ex instanceof MethodArgumentTypeMismatchException
+            ? ExceptionWithoutInput.standingInFor(ex)
+            : ex;
+    log.warn("Bad request", loggedCause);
 
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+    return problemDetail(
         HttpStatus.BAD_REQUEST,
-        "The request is not valid"
+        "The request is not valid",
+        "https://api.cdp.defra.cloud/problems/bad-request",
+        "Bad Request"
     );
-
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/bad-request"));
-    problemDetail.setTitle("Bad Request");
-
-    if (traceId != null) {
-      problemDetail.setProperty("traceId", traceId);
-    }
-
-    return problemDetail;
   }
 
   @ExceptionHandler(NotFoundException.class)
   public ProblemDetail handleNotFoundException(NotFoundException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Resource not found (trace: {}): {}", traceId, ex.getMessage(), ex);
+    log.warn("Resource not found", ex);
 
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+    return problemDetail(
         HttpStatus.NOT_FOUND,
-        ex.getMessage()
+        ex.getMessage(),
+        "https://api.cdp.defra.cloud/problems/not-found",
+        "Resource Not Found"
     );
-
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/not-found"));
-    problemDetail.setTitle("Resource Not Found");
-
-    if (traceId != null) {
-      problemDetail.setProperty("traceId", traceId);
-    }
-
-    return problemDetail;
   }
 
   @ExceptionHandler(ConflictException.class)
   public ProblemDetail handleConflictException(ConflictException ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("Resource conflict (trace: {}): {}", traceId, ex.getMessage(), ex);
+    log.warn("Resource conflict", ex);
 
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+    return problemDetail(
         HttpStatus.CONFLICT,
-        ex.getMessage()
+        ex.getMessage(),
+        "https://api.cdp.defra.cloud/problems/conflict",
+        "Resource Conflict"
     );
-
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/conflict"));
-    problemDetail.setTitle("Resource Conflict");
-
-    if (traceId != null) {
-      problemDetail.setProperty("traceId", traceId);
-    }
-
-    return problemDetail;
   }
 
   @ExceptionHandler(MdmUnavailableException.class)
   public ProblemDetail handleMdmUnavailable(MdmUnavailableException ex) {
-    return serviceUnavailable("MDM unavailable", ex);
+    log.warn("MDM unavailable", ex);
+    return serviceUnavailable();
   }
 
   @ExceptionHandler(TokenEndpointUnavailableException.class)
   public ProblemDetail handleTokenEndpointUnavailable(TokenEndpointUnavailableException ex) {
-    return serviceUnavailable("Token endpoint unavailable", ex);
+    log.warn("Token endpoint unavailable", ex);
+    return serviceUnavailable();
   }
 
-  private ProblemDetail serviceUnavailable(String logLine, Exception ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.warn("{} (trace: {})", logLine, traceId, ex);
-
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+  private ProblemDetail serviceUnavailable() {
+    return problemDetail(
         HttpStatus.SERVICE_UNAVAILABLE,
-        "Reference data is unavailable. Please try again later."
+        "Reference data is unavailable. Please try again later.",
+        "https://api.cdp.defra.cloud/problems/service-unavailable",
+        "Service Unavailable"
     );
-
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/service-unavailable"));
-    problemDetail.setTitle("Service Unavailable");
-
-    if (traceId != null) {
-      problemDetail.setProperty("traceId", traceId);
-    }
-
-    return problemDetail;
   }
 
   @ExceptionHandler({
@@ -150,17 +118,23 @@ public class GlobalExceptionHandler {
       IllegalArgumentException.class
   })
   public ProblemDetail handleException(Exception ex) {
-    String traceId = MDC.get(MDC_TRACE_ID);
-    log.error("Unexpected error (trace: {}): {}", traceId, ex.getMessage(), ex);
+    log.error("Unexpected error", ex);
 
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+    return problemDetail(
         HttpStatus.INTERNAL_SERVER_ERROR,
-        "An unexpected error occurred. Please try again later."
+        "An unexpected error occurred. Please try again later.",
+        "https://api.cdp.defra.cloud/problems/internal-error",
+        "Internal Server Error"
     );
+  }
 
-    problemDetail.setType(URI.create("https://api.cdp.defra.cloud/problems/internal-error"));
-    problemDetail.setTitle("Internal Server Error");
+  private static ProblemDetail problemDetail(
+      HttpStatus status, String detail, String type, String title) {
+    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
+    problemDetail.setType(URI.create(type));
+    problemDetail.setTitle(title);
 
+    String traceId = MDC.get(TRACE_ID);
     if (traceId != null) {
       problemDetail.setProperty("traceId", traceId);
     }

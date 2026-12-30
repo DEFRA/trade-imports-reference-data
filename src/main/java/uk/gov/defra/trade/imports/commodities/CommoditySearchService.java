@@ -19,6 +19,8 @@ import uk.gov.defra.trade.imports.client.MdmCommodity;
 import uk.gov.defra.trade.imports.client.MdmProductPage;
 import uk.gov.defra.trade.imports.client.MdmProductSearchResult;
 import uk.gov.defra.trade.imports.client.MdmService;
+import uk.gov.defra.trade.imports.logging.LogFields;
+import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
 @Slf4j
 @Service
@@ -35,8 +37,12 @@ public class CommoditySearchService {
       int size) {
     String trimmedSearchTerm = searchTerm == null ? "" : searchTerm.trim();
     if (trimmedSearchTerm.length() < MINIMUM_SEARCH_LENGTH) {
-      log.info("Commodity search term '{}' is shorter than {} characters, so MDM is not asked",
-          trimmedSearchTerm, MINIMUM_SEARCH_LENGTH);
+      LogFields.withTenantMessage(
+              log.atInfo(),
+              NamedValuesText.of(
+                  "searchTermLength", trimmedSearchTerm.length(),
+                  "minimumSearchLength", MINIMUM_SEARCH_LENGTH))
+          .log("Commodity search term is too short, so MDM is not asked");
       return CommoditySearchResponse.builder()
           .total(0).page(page).size(size).groups(List.of()).build();
     }
@@ -45,8 +51,13 @@ public class CommoditySearchService {
         mdmService.searchProducts(trimmedSearchTerm, page, size);
     Set<String> codesLeftOut = codesLeftOutOf(kind, productPage.content());
     if (!codesLeftOut.isEmpty()) {
-      log.info("Commodity search for '{}' leaves out codes {} for kind {}", trimmedSearchTerm,
-          codesLeftOut, kind);
+      LogFields.withTenantMessage(
+              log.atInfo(),
+              NamedValuesText.of(
+                  "searchTerm", trimmedSearchTerm,
+                  "codesLeftOut", codesLeftOut,
+                  "kind", kind))
+          .log("Commodity search leaves out codes of another kind");
     }
     List<SpeciesMatch> candidates = speciesMatchesIn(productPage.content(), codesLeftOut);
     List<SpeciesMatch> matches = namedAndDistinct(candidates);
@@ -70,9 +81,14 @@ public class CommoditySearchService {
     if (rowsWithNoCode == 0 && speciesWithNoLatinName == 0 && speciesBeyondPageSize == 0) {
       return;
     }
-    log.info("Commodity search for '{}' leaves out {} MDM rows with no code, {} species with no "
-            + "Latin name and {} species beyond the page size", searchTerm, rowsWithNoCode,
-        speciesWithNoLatinName, speciesBeyondPageSize);
+    LogFields.withTenantMessage(
+            log.atInfo(),
+            NamedValuesText.of(
+                "searchTerm", searchTerm,
+                "rowsWithNoCode", rowsWithNoCode,
+                "speciesWithNoLatinName", speciesWithNoLatinName,
+                "speciesBeyondPageSize", speciesBeyondPageSize))
+        .log("Commodity search leaves out MDM rows and species");
   }
 
   private Set<String> codesLeftOutOf(CommodityKind kind, List<MdmProductSearchResult> rows) {

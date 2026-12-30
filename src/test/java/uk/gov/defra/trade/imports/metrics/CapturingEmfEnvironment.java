@@ -10,6 +10,7 @@ import software.amazon.cloudwatchlogs.emf.logger.MetricsLogger;
 import software.amazon.cloudwatchlogs.emf.model.MetricsContext;
 import software.amazon.cloudwatchlogs.emf.sinks.ISink;
 import uk.gov.defra.trade.imports.testsupport.EmfDocuments;
+import uk.gov.defra.trade.imports.testsupport.JsonText;
 
 public class CapturingEmfEnvironment implements Environment {
 
@@ -20,7 +21,7 @@ public class CapturingEmfEnvironment implements Environment {
   }
 
   public List<JsonNode> documents() {
-    return serialised.stream().map(EmfDocuments::parse).toList();
+    return serialised.stream().map(JsonText::parse).toList();
   }
 
   public List<JsonNode> documentsFor(String metricName) {
