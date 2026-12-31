@@ -48,8 +48,8 @@ abstract class IntegrationBase {
   @DynamicPropertySource
   static void setProperties(DynamicPropertyRegistry registry) {
     registerMockedServiceUrls(registry);
-    registry.add("spring.data.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
-    registry.add("spring.data.mongodb.ssl.enabled", () -> "false");
+    registry.add("spring.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
+    registry.add("spring.mongodb.ssl.enabled", () -> "false");
   }
 
   private static void registerMockedServiceUrls(DynamicPropertyRegistry registry) {

@@ -56,7 +56,7 @@ class MdmThroughCdpProxyIT {
         registry.add("trade-auth.api.url", () -> mdmBaseUrl + "/trade-auth/token");
         registry.add("HTTP_PROXY",
             () -> "http://%s:%d".formatted(SQUID.getHost(), SQUID.getMappedPort(SQUID_PORT)));
-        registry.add("spring.data.mongodb.uri", IntegrationBase.MONGO_CONTAINER::getReplicaSetUrl);
+        registry.add("spring.mongodb.uri", IntegrationBase.MONGO_CONTAINER::getReplicaSetUrl);
     }
 
     @Autowired
