@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "resultType": "species",
+      "id": "0102-2de1a45e-21b3-b839-5c78-20daaf9b5fd4",
+      "speciesName": "Bos taurus",
+      "commonName": "Cattle or Cow",
+      "commodityCnCode": "0102",
+      "dataset": "gbnag"
+    },
+    {
+      "resultType": "certificate",
+      "id": "01061900-7f3c2a10-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
+      "speciesName": "Bison bonasus",
+      "commonName": "European Bison",
+      "commodityCnCode": "01061900",
+      "code": "01061900",
+      "dataset": "gbnag"
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalElements": 2,
+  "totalPages": 1
+}

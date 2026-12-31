@@ -102,6 +102,21 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @Test
+  void searchCommodities_leavesOutAnMdmRowOfAnUnknownResultType() {
+    stubSearch("bovine", "integration/mdm-product-search-unknown-result-type-response.json");
+
+    ResponseEntity<CommoditySearchResponse> response =
+        restTemplate.getForEntity("/commodities?q=bovine", CommoditySearchResponse.class);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(response.getBody().total()).isEqualTo(1);
+    assertThat(response.getBody().groups()).containsExactly(CommodityGroup.builder()
+        .code("0102")
+        .species(List.of(species("Bos taurus", "Cattle or Cow")))
+        .build());
+  }
+
+  @Test
   void searchCommodities_listsAndCountsTheSpeciesOfACommodityFoundByCode() {
     ResponseEntity<CommoditySearchResponse> response =
         restTemplate.getForEntity("/commodities?q=0102", CommoditySearchResponse.class);
