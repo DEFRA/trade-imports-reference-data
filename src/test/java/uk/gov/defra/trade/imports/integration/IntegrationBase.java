@@ -27,6 +27,7 @@ import uk.gov.defra.trade.imports.testsupport.ContainerImages;
 abstract class IntegrationBase {
 
   static final List<String> SERVICES_TO_MOCK = List.of("mdm-service");
+  static final String SEARCH_PATH = "/mdm-service/mdm/trade/product/search";
 
   private MockServerClient mockServerClient;
 
@@ -99,6 +100,14 @@ abstract class IntegrationBase {
             .withHeader("x-ms-middleware-request-id", "test-trace-id")
             .withContentType(org.mockserver.model.MediaType.APPLICATION_JSON)
             .withBody(getJsonFromFile(fixture)));
+  }
+
+  protected HttpRequest searchRequest(String term) {
+    return request().withMethod("GET").withPath(SEARCH_PATH).withQueryStringParameter("q", term);
+  }
+
+  protected void stubSearchAnswering(String term, int status) {
+    usingStub().when(searchRequest(term)).respond(response().withStatusCode(status));
   }
 
   @SneakyThrows

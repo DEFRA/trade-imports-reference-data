@@ -1,8 +1,6 @@
 package uk.gov.defra.trade.imports.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockserver.model.HttpRequest.request;
-import static org.mockserver.model.HttpResponse.response;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +18,6 @@ import uk.gov.defra.trade.imports.testsupport.JsonBodies;
 
 class ErrorBodiesIT extends IntegrationBase {
 
-  private static final String SEARCH_PATH = "/mdm-service/mdm/trade/product/search";
   private static final String TRACE_HEADER = "x-cdp-request-id";
 
   @Autowired
@@ -174,11 +171,5 @@ class ErrorBodiesIT extends IntegrationBase {
 
   private static void assertStrictMatch(String expected, ResponseEntity<String> response) {
     JsonAssert.comparator(JsonCompareMode.STRICT).assertIsMatch(expected, response.getBody());
-  }
-
-  private void stubSearchAnswering(String term, int status) {
-    usingStub()
-        .when(request().withMethod("GET").withPath(SEARCH_PATH).withQueryStringParameter("q", term))
-        .respond(response().withStatusCode(status));
   }
 }
