@@ -33,7 +33,8 @@ public class CommoditySearchService {
   private final MdmService mdmService;
 
   @Timed("service.searchCommodities.time")
-  public CommoditySearchResponse search(String searchTerm, int page, int size) {
+  public CommoditySearchResponse search(CommodityKind kind, String searchTerm, int page,
+      int size) {
     String trimmedSearchTerm = searchTerm == null ? "" : searchTerm.trim();
     if (trimmedSearchTerm.length() < MINIMUM_SEARCH_LENGTH) {
       LogFields.withTenantMessage(
@@ -48,16 +49,17 @@ public class CommoditySearchService {
 
     MdmProductPage<MdmProductSearchResult> productPage =
         mdmService.searchProducts(trimmedSearchTerm, page, size);
-    Set<String> germinalCodes = germinalCodesAmong(productPage.content());
-    if (!germinalCodes.isEmpty()) {
+    Set<String> codesLeftOut = codesLeftOutOf(kind, productPage.content());
+    if (!codesLeftOut.isEmpty()) {
       LogFields.withTenantMessage(
               log.atInfo(),
               NamedValuesText.of(
                   "searchTerm", trimmedSearchTerm,
-                  "germinalCodes", germinalCodes))
-          .log("Commodity search leaves out germinal codes");
+                  "codesLeftOut", codesLeftOut,
+                  "kind", kind))
+          .log("Commodity search leaves out codes of another kind");
     }
-    List<SpeciesMatch> candidates = speciesMatchesIn(productPage.content(), germinalCodes);
+    List<SpeciesMatch> candidates = speciesMatchesIn(productPage.content(), codesLeftOut);
     List<SpeciesMatch> matches = namedAndDistinct(candidates);
     List<SpeciesMatch> listed = matches.stream().limit(size).toList();
     logWhatIsLeftOut(trimmedSearchTerm, productPage.content(), candidates,
@@ -89,15 +91,18 @@ public class CommoditySearchService {
         .log("Commodity search leaves out MDM rows and species");
   }
 
-  private Set<String> germinalCodesAmong(List<MdmProductSearchResult> rows) {
+  private Set<String> codesLeftOutOf(CommodityKind kind, List<MdmProductSearchResult> rows) {
     Set<String> codes = rows.stream()
         .map(CommoditySearchService::codeOf)
         .filter(Objects::nonNull)
         .collect(Collectors.toCollection(LinkedHashSet::new));
-    return mdmService.getCommodities(codes).stream()
+    Set<String> germinalCodes = mdmService.getCommodities(codes).stream()
         .filter(CommoditySearchService::isGerminal)
         .map(MdmCommodity::code)
         .collect(Collectors.toSet());
+    return codes.stream()
+        .filter(code -> !kind.lists(germinalCodes.contains(code)))
+        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   private static boolean isGerminal(MdmCommodity commodity) {
@@ -115,9 +120,9 @@ public class CommoditySearchService {
   }
 
   private static List<SpeciesMatch> speciesMatchesIn(List<MdmProductSearchResult> rows,
-      Set<String> germinalCodes) {
+      Set<String> codesLeftOut) {
     return rows.stream()
-        .filter(row -> !germinalCodes.contains(codeOf(row)))
+        .filter(row -> !codesLeftOut.contains(codeOf(row)))
         .flatMap(CommoditySearchService::speciesMatchesOf)
         .toList();
   }

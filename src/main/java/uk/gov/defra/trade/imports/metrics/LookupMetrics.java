@@ -13,6 +13,7 @@ public class LookupMetrics {
   public static final String COUNTRIES = "countries";
   public static final String PORTS_OF_ENTRY = "ports-of-entry";
   public static final String COMMODITY_SEARCH = "commodity-search";
+  public static final String GERMINAL_COMMODITY_SEARCH = "germinal-commodity-search";
   public static final String SPECIES_CHECK = "species-check";
 
   private final MeterRegistry meterRegistry;

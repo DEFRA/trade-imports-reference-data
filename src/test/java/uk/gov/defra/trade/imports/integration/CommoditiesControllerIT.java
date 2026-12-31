@@ -69,6 +69,17 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @Test
+  void searchGerminalCommodities_listsOnlyTheCodesMdmFlagsAsGerminal() {
+    ResponseEntity<CommoditySearchResponse> response = restTemplate.getForEntity(
+        "/commodities/germinal?q=cattle", CommoditySearchResponse.class);
+
+    assertThat(response.getBody().groups()).containsExactly(CommodityGroup.builder()
+        .code("05111000")
+        .species(List.of(species("Bos taurus", "Cattle or Cow")))
+        .build());
+  }
+
+  @Test
   void searchCommodities_groupsMdmSpeciesRowsUnderTheirCodes() {
     stubSearch("bison", "integration/mdm-product-search-bison-response.json");
 
@@ -146,15 +157,6 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @Test
-  void searchCommodities_doesNotCallMdm_forAOneCharacterTerm() {
-    ResponseEntity<String> response = restTemplate.getForEntity("/commodities?q=d", String.class);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(response.getBody()).isEqualTo("{\"total\":0,\"page\":0,\"size\":100,\"groups\":[]}");
-    usingStub().verify(request().withPath(SEARCH_PATH), VerificationTimes.never());
-  }
-
-  @Test
   void checkSpecies_returnsTheLinesMdmDoesNotListUnderTheirCode() {
     SpeciesCheckRequest request = SpeciesCheckRequest.builder().lines(List.of(
         CommodityLine.builder().code("0102").latinName("Bos taurus").build(),
@@ -175,12 +177,14 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @Test
-  void openApiDocument_describesBothCommodityEndpointsAndTheirFields() {
+  void openApiDocument_describesEachCommodityEndpointAndTheirFields() {
     JsonNode document = restTemplate.getForObject("/v3/api-docs", JsonNode.class);
 
     JsonNode schemas = document.path("components").path("schemas");
     assertThat(document.at("/paths/~1commodities/get/summary").asText())
         .isEqualTo("Search species by name or commodity code");
+    assertThat(document.at("/paths/~1commodities~1germinal/get/summary").asText())
+        .isEqualTo("Search germinal product species by name or commodity code");
     assertThat(document.at("/paths/~1commodities~1species-check/post/summary").asText())
         .isEqualTo("Check chosen species are still listed under their codes");
     assertThat(schemas.at("/CommoditySpecies/required"))
@@ -212,11 +216,25 @@ class CommoditiesControllerIT extends IntegrationBase {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"page=-1", "size=0", "size=101", "page=first", "size=many"})
+  @ValueSource(strings = {"/commodities", "/commodities/germinal"})
+  void searchCommodities_doesNotCallMdm_forAOneCharacterTermOnEitherSearch(String path) {
+    ResponseEntity<String> response = restTemplate.getForEntity(path + "?q=d", String.class);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(response.getBody()).isEqualTo("{\"total\":0,\"page\":0,\"size\":100,\"groups\":[]}");
+    usingStub().verify(request().withPath(SEARCH_PATH), VerificationTimes.never());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "/commodities?q=dog&page=-1", "/commodities?q=dog&size=0", "/commodities?q=dog&size=101",
+      "/commodities?q=dog&page=first", "/commodities?q=dog&size=many",
+      "/commodities/germinal?q=dog&page=-1", "/commodities/germinal?q=dog&size=0",
+      "/commodities/germinal?q=dog&size=101", "/commodities/germinal?q=dog&page=first",
+      "/commodities/germinal?q=dog&size=many"})
   void searchCommodities_answersBadRequestWithoutCallingMdm_forPagingOutsideItsLimits(
-      String paging) {
-    ResponseEntity<String> response =
-        restTemplate.getForEntity("/commodities?q=dog&" + paging, String.class);
+      String url) {
+    ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     usingStub().verify(request().withPath(SEARCH_PATH), VerificationTimes.never());

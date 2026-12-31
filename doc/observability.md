@@ -23,7 +23,7 @@ The volumetrics interface id (`Interface`, `SYN-19`) the old EMF documents carri
 |---|---|---|---|
 | `external.dependency.available` | gauge | `dependency` | 1 after the dependency's most recent call succeeded, 0 after it failed; not published until it has been called |
 | `cache.hit`, `cache.miss` | counter | `cache` | Each read of an MDM cache, counted by the cache's own stats counter |
-| `lookup` | counter | `lookup.type` | Each request for `countries`, `ports-of-entry`, `commodity-search` or `species-check` |
+| `lookup` | counter | `lookup.type` | Each request for `countries`, `ports-of-entry`, `commodity-search`, `germinal-commodity-search` or `species-check` |
 | `controller.<operation>.time`, `service.<operation>.time` | timer | `class`, `method`, `exception` | Each call to a `@Timed` endpoint or service method |
 | `jvm.memory.committed`, `jvm.memory.used`, `jvm.memory.max` | gauge | `area`, `id` | JVM memory, in bytes |
 | `jvm.threads.live`, `jvm.threads.peak` | gauge | — | JVM thread counts |
