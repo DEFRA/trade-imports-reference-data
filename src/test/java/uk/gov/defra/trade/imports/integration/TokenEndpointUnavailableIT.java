@@ -6,11 +6,11 @@ import static org.mockserver.model.HttpResponse.response;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import org.springframework.test.annotation.DirtiesContext;
 
 @DirtiesContext(classMode = ClassMode.BEFORE_CLASS)
 class TokenEndpointUnavailableIT extends IntegrationBase {

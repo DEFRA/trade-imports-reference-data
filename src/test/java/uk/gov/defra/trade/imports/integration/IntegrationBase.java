@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.mockserver.client.MockServerClient;
 import org.mockserver.model.HttpRequest;
 import org.mockserver.model.JsonBody;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -24,6 +25,7 @@ import uk.gov.defra.trade.imports.testsupport.ContainerImages;
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("integration-test")
+@AutoConfigureTestRestTemplate
 abstract class IntegrationBase {
 
   static final List<String> SERVICES_TO_MOCK = List.of("mdm-service");

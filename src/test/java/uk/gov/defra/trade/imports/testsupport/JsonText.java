@@ -1,29 +1,19 @@
 package uk.gov.defra.trade.imports.testsupport;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 public final class JsonText {
 
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+  private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
   private JsonText() {}
 
   public static JsonNode parse(String text) {
-    try {
-      return OBJECT_MAPPER.readTree(text);
-    } catch (JsonProcessingException e) {
-      throw new IllegalStateException(e);
-    }
+    return JSON_MAPPER.readTree(text);
   }
 
   public static JsonNode parse(byte[] bytes) {
-    try {
-      return OBJECT_MAPPER.readTree(bytes);
-    } catch (IOException e) {
-      throw new IllegalStateException(e);
-    }
+    return JSON_MAPPER.readTree(bytes);
   }
 }
