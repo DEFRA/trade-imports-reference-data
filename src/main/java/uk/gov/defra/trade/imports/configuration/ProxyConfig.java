@@ -1,73 +1,67 @@
 package uk.gov.defra.trade.imports.configuration;
 
-import jakarta.annotation.PostConstruct;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
-
-import java.net.InetSocketAddress;
-import java.net.ProxySelector;
-import java.net.URI;
-import java.net.URISyntaxException;
+import org.springframework.stereotype.Component;
 import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.logging.LogFields;
 import uk.gov.defra.trade.imports.logging.NamedValuesText;
 
-@Configuration
+/**
+ * The outbound proxy named by {@code HTTP_PROXY} ({@code http://host:port}), for each HTTP client
+ * to set on itself. With no {@code HTTP_PROXY}, connections are direct. An
+ * {@code HTTP_PROXY} that is not {@code http://host:port} fails startup.
+ */
+@Component
 @Slf4j
 public class ProxyConfig {
 
-    @Value("${cdp.proxyUrl}")
-    private String httpProxy;
+    private final InetSocketAddress proxyAddress;
 
-    @PostConstruct
-    public void configureProxy() {
-
-        if (httpProxy == null || httpProxy.isEmpty()) {
+    public ProxyConfig(@Value("${cdp.proxyUrl}") String proxyUrl) {
+        if (proxyUrl == null || proxyUrl.isBlank()) {
             log.info("No HTTP_PROXY configured - using direct connections");
+            proxyAddress = null;
             return;
         }
+        proxyAddress = parse(proxyUrl);
+        LogFields.withTenantMessage(
+                log.atInfo(),
+                NamedValuesText.of("host", proxyAddress.getHostString(), "port", proxyAddress.getPort()))
+            .log("HTTP proxy configured");
+    }
 
+    /** The proxy for a client built on {@code HttpURLConnection}, such as a Feign client. */
+    public Proxy proxy() {
+        return proxyAddress == null ? Proxy.NO_PROXY : new Proxy(Proxy.Type.HTTP, proxyAddress);
+    }
+
+    private static InetSocketAddress parse(String proxyUrl) {
+        URI proxyUri;
         try {
-            URI proxyUri = URI.create(httpProxy);
-            String proxyHost = proxyUri.getHost();
-            int proxyPort = proxyUri.getPort();
-
-            if (proxyHost == null || proxyPort == -1) {
-                LogFields.withTenantMessage(
-                        log.atWarn(), NamedValuesText.of("proxy", redactCredentials(httpProxy)))
-                    .log("Invalid HTTP_PROXY format, expected http://host:port");
-                return;
-            }
-
-            setProxySystemProperties(proxyHost, proxyPort);
-            ProxySelector.setDefault(ProxySelector.of(new InetSocketAddress(proxyHost, proxyPort)));
-
-            LogFields.withTenantMessage(
-                    log.atInfo(), NamedValuesText.of("host", proxyHost, "port", proxyPort))
-                .log("HTTP proxy configured");
-
+            proxyUri = URI.create(proxyUrl);
         } catch (IllegalArgumentException e) {
-            LogFields.withTenantMessage(
-                    LogFields.withReason(log.atError(), parseReasonOf(e)),
-                    NamedValuesText.of("proxy", redactCredentials(httpProxy)))
-                .setCause(ExceptionWithoutInput.standingInFor(e))
-                .log("Failed to parse HTTP_PROXY");
+            throw unusable(proxyUrl, ExceptionWithoutInput.standingInFor(e));
+        }
+        if (proxyUri.getHost() == null || proxyUri.getPort() == -1) {
+            throw unusable(proxyUrl, null);
+        }
+        try {
+            return InetSocketAddress.createUnresolved(proxyUri.getHost(), proxyUri.getPort());
+        } catch (IllegalArgumentException e) {
+            throw unusable(proxyUrl, ExceptionWithoutInput.standingInFor(e));
         }
     }
 
-    private static String parseReasonOf(IllegalArgumentException e) {
-        return e.getCause() instanceof URISyntaxException syntax ? syntax.getReason() : null;
+    private static IllegalStateException unusable(String proxyUrl, Throwable cause) {
+        return new IllegalStateException(
+            "HTTP_PROXY cannot be used, expected http://host:port: " + redactCredentials(proxyUrl), cause);
     }
 
     static String redactCredentials(String proxyUrl) {
         return proxyUrl.replaceFirst("(?s)^([^/@]*//)?.*@", "$1***@");
-    }
-
-    private static void setProxySystemProperties(String proxyHost, int proxyPort) {
-        System.setProperty("http.proxyHost", proxyHost);
-        System.setProperty("http.proxyPort", String.valueOf(proxyPort));
-        System.setProperty("https.proxyHost", proxyHost);
-        System.setProperty("https.proxyPort", String.valueOf(proxyPort));
     }
 }

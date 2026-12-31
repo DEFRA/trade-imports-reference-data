@@ -1,0 +1,32 @@
+# Build
+
+- `spring-boot-devtools` gives hot reload in the workspace's docker-compose dev stack (the `dev-run` stage). It is `optional`, so it never reaches a project that depends on this one, and Spring Boot's `repackage` leaves it out of the production jar.
+- Surefire and Failsafe both run tests with `@{argLine} -javaagent:${org.mockito:mockito-core:jar}`. The `@{argLine}` late-binds JaCoCo's `-javaagent`, which `prepare-agent` sets after the plugin configuration is read. The `dependency-paths` execution of `dependency:properties` sets the Mockito jar's path, so Mockito loads as an agent at start-up instead of attaching itself, which a future JDK will refuse. The JaCoCo report is written in `verify`, beside the coverage check that reads it.
+
+## Toolchain
+
+- The Maven wrapper (`mvnw`, `.mvn/wrapper/maven-wrapper.properties`) is the Maven every build runs: CI, the Dockerfile, `docker/dev-run.sh` and the commands in `README.md`. `distributionSha256Sum` is the SHA-256 of the Maven zip `distributionUrl` names, so the wrapper refuses a download that differs. Dependabot's `maven` ecosystem reads only `pom.xml`, so nothing moves the wrapper yet: a Maven upgrade changes `distributionUrl` and `distributionSha256Sum` together, by hand, with `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script` and the new checksum. The `build-tools` Enforcer execution refuses a Maven older than 3.9.0 and a JDK older than `<java.version>`.
+- The Java major is written in three places that cannot read each other: `.java-version`, which CI's `setup-java` and local version managers read; `<java.version>` in `pom.xml`, which Spring Boot turns into the compiler's `release`; and the `amazoncorretto` tag in the Dockerfile, because the CDP build action passes no build arguments. `JavaVersionPinsTest` fails when they name different majors.
+- Every Dockerfile stage starts `FROM corretto`, a stage named once from a full `amazoncorretto` tag such as `25.0.5-alpine3.24`. Dependabot's `docker` ecosystem reads only a `FROM` line with a literal tag, so the tag cannot sit in an `ARG`.
+
+## Dependencies
+
+- `spring-cloud-starter-openfeign` takes its version from the `spring-cloud-dependencies` BOM (`spring-cloud.version`), the release train for this Spring Boot line. Jackson, `jackson-datatype-jsr310` included, takes its version from Spring Boot.
+- The `dependency-convergence` Enforcer execution fails when the HTTP client, AWS SDK, Spring Cloud, OpenFeign, Jackson or BouncyCastle families resolve to mixed releases. `spring-cloud-starter` brings `bcprov-jdk18on`, so it is managed at `bouncycastle.version`.
+- `maven-dependency-plugin.version` overrides the 3.8.1 Spring Boot 3.5 manages, because 3.8.1 cannot read Java 25 class files. The plugin element names the property in its `<version>`, so Dependabot sees it and moves it.
+- Each version family takes its version from one property: `spring-cloud.version`, `testcontainers.version`, `bouncycastle.version`, `lombok.version` and `tomcat.version`.
+- `tomcat.version` is Spring Boot's own property, set here to a newer patch on the line Boot 3.5 runs (Tomcat 10.1), because Boot's releases lag the fixes for advisories against it. Dependabot moves a property only when a dependency in this pom names it, so `dependencyManagement` declares `tomcat-embed-core` with `tomcat.version`; Boot's own management of the other Tomcat artifacts reads the same property. The workspace's `tomcat` dependency set keeps the override on the 10.1 line, since Tomcat 11 needs Spring Boot 4. No Netty is on the classpath, so `netty.version` is not set. Moving to Spring Boot 4 removes the override.
+- Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
+
+## Test container images
+
+- Each image an integration test starts is named once, in `src/test/resources/containers/<name>.Dockerfile`, a single `FROM` line Dependabot's `docker` ecosystem moves. Tests read it with `ContainerImages.named("<name>")`, and the `containerImageFromDockerfile` Checkstyle rules refuse an image written in Java: a string passed to a container's constructor, `DockerImageName.parse` or `RemoteDockerImage`, and any string shaped like `owner/name:tag`, `owner/name@sha256:…` or `name:latest`, wherever it is. A bare official image such as `"mongo:7.0"` is not caught by shape, because `host:port` strings look the same. `ContainerImagesTest` fails on a missing tag, on `latest`, and on a tag that is only a major or a major and minor, such as `7.0`, because the image behind it changes with each patch release.
+- The MockServer image is the exception: `ContainerImages.mockServerOfClientRelease()` tags it with the release of the MockServer client on the test classpath, which must match the server. Dependabot moves the client in `pom.xml`, and the image follows it, so the pair never splits across two pull requests.
+- Mongo runs the release the stack's `mongo:7.0` pointed at when it was pinned. Squid runs `7.2-26.04`, Squid 7.2 on Ubuntu 26.04.
+
+## Default profile test
+
+- `DefaultProfileIT` boots the service with no Spring profile, configured only through the variable names CDP sets (`MONGO_URI`, `TRUSTSTORE_CDP_ROOT_CA`, `ENVIRONMENT`, those in the service's cdp-app-config file and the secrets it reads), so `application.yml` is what it reads, as on CDP. Every other integration test runs on the `integration-test` profile, which turns Mongo TLS off.
+- Its Mongo requires TLS, with a certificate for `localhost` that `LocalhostTlsCertificate` makes with the JDK's `keytool` at test time, so no private key is kept in the repo. The certificate reaches the service as `TRUSTSTORE_CDP_ROOT_CA`, Base64-encoded PEM, as CDP passes its root certificate, so a Mongo client that stopped trusting `TrustStoreConfiguration`'s context fails the test.
+- It sets `logging.config` to `logback-integration-test.xml`, as the `integration-test` profile does. Spring Boot configures Logback once for the whole test JVM, from whichever context starts first and until that context closes, so a context on another logging configuration changes the console format the other integration tests read.
+- It sets `AWS_EMF_ENVIRONMENT` to `Local`, the EMF environment `EmfMeterRegistryIT` writes to. The EMF library resolves its environment once per JVM and keeps it, so a context that left it to be detected would send every later test's metrics to an agent that is not there.

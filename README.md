@@ -68,23 +68,27 @@ You can use the CDP Terminal to access the environments' MongoDB.
 Unit tests (`*Test.java`) run with Surefire:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Integration tests (`*IT.java`) start the full Spring Boot application with
 [Testcontainers](https://testcontainers.com/): MongoDB, and MockServer standing
-in for MDM and the Trade Platform token endpoint. They need Docker. Failsafe
-runs them after the unit tests, then Checkstyle runs:
+in for MDM and the Trade Platform token endpoint, and Squid standing in for the
+CDP proxy. They need Docker. Failsafe runs them after the unit tests, then
+Checkstyle runs:
 
 ```bash
-mvn verify
+./mvnw verify
 ```
+
+The Maven wrapper, the Java version pins, the dependency checks and the test
+container images are described in [doc/build.md](doc/build.md).
 
 ### Running
 
 Run the application:
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 By default it calls MDM and the Trade Platform token endpoint on
@@ -101,7 +105,7 @@ MDM `/search` returns two `resultType`s on one page. A species row is one specie
 
 ### Logging
 
-- Every log message is fixed text. The context goes in the fields CDP keeps (a value with no field of its own goes in `tenant.message`, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `mvn verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
+- Every log message is fixed text. The context goes in the fields CDP keeps (a value with no field of its own goes in `tenant.message`, written `name value, name value`). The build writes the lines the tests log to `target/ecs-logs/` and `.github/scripts` checks them with `@defra/cdp-log-pipeline` in CI. To run the check locally, run `./mvnw verify`, then `npm --prefix .github/scripts run check`. The field choice is in the workspace's `docs/best-practices/logging.md`.
 
 ### Metrics
 
@@ -115,7 +119,7 @@ MDM `/search` returns two `resultType`s on one page. A species row is one specie
 
 ### Configuration notes
 
-- When `HTTP_PROXY` is set to `http://host:port`, every outbound HTTP and HTTPS call goes through it, as CDP requires for egress; without it, calls go direct. A malformed value is logged with its credentials masked and without the parse exception, whose message repeats the URL.
+- When `HTTP_PROXY` is set to `http://host:port`, every outbound HTTP and HTTPS call goes through it, as CDP requires for egress; without it, calls go direct. `ProxyConfig` parses it once, and each client sets the proxy on itself: the Feign clients through `FeignClientConfig`'s `Client.Proxied`. Nothing sets the JVM-wide proxy properties or the default `ProxySelector`, so a client that forgets the proxy goes direct and fails on CDP. A value that is set but is not `http://host:port` fails startup, naming the URL with its credentials masked, and the parse exception, whose message repeats the URL, is replaced by a stand-in. `MdmThroughCdpProxyIT` proves the path only CDP takes: the token and MDM calls go over HTTPS through a Squid CONNECT tunnel to a host only the proxy can resolve.
 - `GlobalExceptionHandler` answers application exceptions, invalid request input (a constraint violation, an unreadable body or a parameter of the wrong type) as 400, and a 503 when MDM returns no body, content or total, answers 502, 503 or 504, or is not reachable, or when the token endpoint answers 502, 503 or 504 or is not reachable. Any other MDM error is 500. Spring's other exceptions, such as a 404 for an unknown path, keep Spring's answers.
 
 ### SonarCloud
