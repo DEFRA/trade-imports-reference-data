@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockserver.model.HttpError;
-import org.mockserver.model.HttpRequest;
 import org.mockserver.verify.VerificationTimes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -34,7 +33,6 @@ import uk.gov.defra.trade.imports.commodities.SpeciesCheckResponse;
 
 class CommoditiesControllerIT extends IntegrationBase {
 
-  private static final String SEARCH_PATH = "/mdm-service/mdm/trade/product/search";
   private static final String SPECIES_OF_0102_PATH =
       "/mdm-service/mdm/trade/product/commodities/0102/species";
   private static final String COMMODITIES_PATH = "/mdm-service/mdm/trade/product/commodities";
@@ -99,6 +97,21 @@ class CommoditiesControllerIT extends IntegrationBase {
             .code("01061900")
             .species(List.of(species("Bison bonasus", "European Bison")))
             .build());
+  }
+
+  @Test
+  void searchCommodities_leavesOutAnMdmRowOfAnUnknownResultType() {
+    stubSearch("bovine", "integration/mdm-product-search-unknown-result-type-response.json");
+
+    ResponseEntity<CommoditySearchResponse> response =
+        restTemplate.getForEntity("/commodities?q=bovine", CommoditySearchResponse.class);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(response.getBody().total()).isEqualTo(1);
+    assertThat(response.getBody().groups()).containsExactly(CommodityGroup.builder()
+        .code("0102")
+        .species(List.of(species("Bos taurus", "Cattle or Cow")))
+        .build());
   }
 
   @Test
@@ -303,14 +316,6 @@ class CommoditiesControllerIT extends IntegrationBase {
     });
 
     assertThat(tokenClientEvents).isEmpty();
-  }
-
-  private HttpRequest searchRequest(String term) {
-    return request().withMethod("GET").withPath(SEARCH_PATH).withQueryStringParameter("q", term);
-  }
-
-  private void stubSearchAnswering(String term, int status) {
-    usingStub().when(searchRequest(term)).respond(response().withStatusCode(status));
   }
 
   private void stubSearch(String term, String fixture) {

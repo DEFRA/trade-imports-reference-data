@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.integration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -19,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HealthCheckConfigIT extends IntegrationBase {
 
   @Autowired private TestRestTemplate restTemplate;
+
+  @Autowired private ApplicationContext applicationContext;
 
   @Test
   void healthEndpoint_isAccessible() {
@@ -96,5 +99,11 @@ class HealthCheckConfigIT extends IntegrationBase {
     // Verify base path is / not /actuator (per CDP requirements)
     ResponseEntity<String> response = restTemplate.getForEntity("/actuator", String.class);
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  @Test
+  void registersNoMongoHealthCheck() {
+    assertThat(applicationContext.containsBean("mongoHealthContributor")).isFalse();
+    assertThat(applicationContext.containsBean("mongoHealthIndicator")).isFalse();
   }
 }
