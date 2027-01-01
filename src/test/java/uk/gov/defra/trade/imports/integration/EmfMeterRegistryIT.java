@@ -7,7 +7,6 @@ import static uk.gov.defra.trade.imports.testsupport.EmfDocuments.documentsFor;
 import static uk.gov.defra.trade.imports.testsupport.EmfDocuments.namespaceOf;
 import static uk.gov.defra.trade.imports.testsupport.EmfDocuments.unitOf;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
@@ -17,9 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.configuration.CacheConfig;
 import uk.gov.defra.trade.imports.metrics.EmfMeterRegistry;
 import uk.gov.defra.trade.imports.testsupport.CapturedConsole;
@@ -83,7 +83,7 @@ class EmfMeterRegistryIT extends IntegrationBase {
 
     JsonNode document = mdmCallDocument(console).orElseThrow();
     assertThat(namespaceOf(document)).isEqualTo("trade-imports-reference-data");
-    assertThat(document.path("operation").asText()).isEqualTo("get-countries");
+    assertThat(document.path("operation").asString()).isEqualTo("get-countries");
     assertThat(unitOf(document)).isEqualTo("Milliseconds");
   }
 
@@ -91,7 +91,7 @@ class EmfMeterRegistryIT extends IntegrationBase {
     List<JsonNode> emfDocuments =
         console.jsonLines().stream().filter(EmfDocuments::isEmfDocument).toList();
     return documentsFor(emfDocuments, "external.call.duration").stream()
-        .filter(document -> "mdm".equals(document.path("dependency").asText()))
+        .filter(document -> "mdm".equals(document.path("dependency").asString()))
         .findFirst();
   }
 

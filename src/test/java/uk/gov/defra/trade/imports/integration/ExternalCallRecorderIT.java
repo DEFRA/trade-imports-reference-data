@@ -12,17 +12,14 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.OutputStreamAppender;
 import ch.qos.logback.core.encoder.Encoder;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
-import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockserver.matchers.TimeToLive;
 import org.mockserver.matchers.Times;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -31,9 +28,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.configuration.CacheConfig;
 import uk.gov.defra.trade.imports.metrics.ExternalCallRecorder;
 import uk.gov.defra.trade.imports.metrics.LastCallOutcomes;
+import uk.gov.defra.trade.imports.testsupport.JsonText;
 
 @DirtiesContext(classMode = ClassMode.BEFORE_CLASS)
 class ExternalCallRecorderIT extends IntegrationBase {
@@ -115,8 +114,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   }
 
   @Test
-  void getCountries_shouldWriteTheMdmCallLineWithTheCallersTraceIdAndANestedEventObject()
-      throws IOException {
+  void getCountries_shouldWriteTheMdmCallLineWithTheCallersTraceIdAndANestedEventObject() {
     HttpHeaders headers = new HttpHeaders();
     headers.set("x-cdp-request-id", "trace-from-the-caller");
 
@@ -132,15 +130,15 @@ class ExternalCallRecorderIT extends IntegrationBase {
             .filter(e -> "mdm/get-countries".equals(keyValues(e).get("event.action")))
             .toList();
     assertThat(mdmCallLines).hasSize(1);
-    JsonNode line = new ObjectMapper().readTree(consoleEncoder().encode(mdmCallLines.getFirst()));
+    JsonNode line = JsonText.parse(consoleEncoder().encode(mdmCallLines.getFirst()));
 
-    assertThat(line.path("trace").path("id").asText()).isEqualTo("trace-from-the-caller");
-    assertThat(line.path("service.name").asText()).isEqualTo("trade-imports-reference-data");
+    assertThat(line.path("trace").path("id").asString()).isEqualTo("trace-from-the-caller");
+    assertThat(line.path("service.name").asString()).isEqualTo("trade-imports-reference-data");
     JsonNode eventObject = line.path("event");
     assertThat(eventObject.isObject()).as("a nested event object").isTrue();
-    assertThat(eventObject.path("category").asText()).isEqualTo("external-call");
-    assertThat(eventObject.path("action").asText()).isEqualTo("mdm/get-countries");
-    assertThat(eventObject.path("outcome").asText()).isEqualTo("success");
+    assertThat(eventObject.path("category").asString()).isEqualTo("external-call");
+    assertThat(eventObject.path("action").asString()).isEqualTo("mdm/get-countries");
+    assertThat(eventObject.path("outcome").asString()).isEqualTo("success");
     assertThat(eventObject.path("duration").isIntegralNumber()).isTrue();
     assertThat(line.has("event.action")).isFalse();
     assertThat(line.has("event.duration")).isFalse();

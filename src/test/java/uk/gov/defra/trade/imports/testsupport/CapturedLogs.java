@@ -8,13 +8,13 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.AppenderBase;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.KeyValuePair;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.logging.EcsEventEncoder;
 import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
@@ -125,8 +125,8 @@ public final class CapturedLogs {
     assertCause(event, ExceptionWithoutInput.class, message);
     assertThat(event.getThrowableProxy().getCause()).isNull();
     JsonNode written = asWrittenByEcsEncoder(event);
-    assertThat(written.path("error.type").asText()).isEqualTo(original.getName());
-    assertThat(written.path("error.message").asText()).isEqualTo(message);
+    assertThat(written.path("error.type").asString()).isEqualTo(original.getName());
+    assertThat(written.path("error.message").asString()).isEqualTo(message);
   }
 
   public static Map<String, Object> keyValues(ILoggingEvent event) {

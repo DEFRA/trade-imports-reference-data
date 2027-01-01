@@ -14,7 +14,7 @@ import lombok.Builder;
 public record SpeciesCheckRequest(
     @Schema(description = "Commodity lines whose species to check against MDM",
         requiredMode = REQUIRED)
-    @NotNull @Valid List<CommodityLine> lines) {
+    @NotNull List<@Valid CommodityLine> lines) {
 
   public SpeciesCheckRequest {
     lines = List.copyOf(Objects.requireNonNull(lines, "lines"));
