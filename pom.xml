@@ -22,7 +22,7 @@
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
-    <spring-cloud.version>2025.1.6</spring-cloud.version>
+    <spring-cloud.version>2026.0.1</spring-cloud.version>
     <lombok.version>1.18.48</lombok.version>
     <bouncycastle.version>1.87</bouncycastle.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
